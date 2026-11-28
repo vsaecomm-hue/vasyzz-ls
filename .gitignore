@@ -47,3 +47,4 @@ next-env.d.ts
 /supabase/.branches
 fake-anthropic.log.jsonl
 fake-push.log.jsonl
+*.tar.gz
