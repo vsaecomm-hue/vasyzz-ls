@@ -25,22 +25,22 @@ export function CardHeader({
   action?: ReactNode;
 }) {
   const label = (
-    <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-silver">
-      {icon}
-      {title}
+    <span className="flex min-w-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-silver">
+      {icon && <span className="shrink-0">{icon}</span>}
+      <span className="truncate">{title}</span>
     </span>
   );
   return (
     <div className="mb-3 flex min-h-6 items-center justify-between gap-2">
       {href ? (
-        <Link href={href} className="group -m-1 flex items-center gap-1 rounded-lg p-1">
+        <Link href={href} className="group -m-1 flex min-w-0 items-center gap-1 rounded-lg p-1">
           {label}
-          <ChevronRight className="size-3.5 text-dim transition-transform group-hover:translate-x-0.5" aria-hidden />
+          <ChevronRight className="size-3.5 shrink-0 text-dim transition-transform group-hover:translate-x-0.5" aria-hidden />
         </Link>
       ) : (
         label
       )}
-      {action}
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }
@@ -49,7 +49,7 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
   return (
     <div className="mb-2 mt-6 flex items-center justify-between px-1">
       <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-silver">{children}</h2>
-      {action}
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }

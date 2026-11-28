@@ -38,6 +38,10 @@ insert into public.savings_movements (goal_id, amount, occurred_on)
 insert into public.tasks (title, due_on) values ('Revisar campañas', '2026-11-28');
 insert into public.biz_orders (ordered_on, revenue, refunds, product_cost, shipping_cost, fees) values ('2026-11-20', 100, 0, 30, 8, 3.5);
 insert into public.biz_ad_spend (platform, day, spend) values ('meta', '2026-11-20', 25);
+insert into public.subscriptions (name, amount, billing_cycle) values ('Netflix de A', 12.99, 'monthly');
+insert into public.goals (title, period, period_start, period_end, target_value, metric) values ('Meta de A', 'monthly', '2026-11-01', '2026-11-30', 4, 'workouts');
+insert into public.habits (name) values ('Hábito de A');
+insert into public.english_vocab (term) values ('secret word');
 
 do $$
 declare o jsonb := public.get_overview('2026-11-28');
@@ -107,6 +111,29 @@ do $$ begin
   begin
     perform public.copy_meal('2026-11-28', 'lunch', '2026-11-28', 'lunch', gen_random_uuid());
     assert (select count(*) from public.food_entries) = 0, 'copy_meal cannot copy A entries into B';
+  end;
+end $$;
+
+-- ---- Phase 3: B cannot see or act on A's finance/goals/habits/English ----
+do $$
+declare sid uuid; gid uuid;
+begin
+  reset role;
+  select id into sid from public.subscriptions where name = 'Netflix de A';
+  select id into gid from public.goals where title = 'Meta de A';
+  set local role authenticated;
+  assert (select count(*) from public.v_finance_monthly) = 0, 'B sees no monthly finance of A';
+  assert (select count(*) from public.v_goals) = 0, 'B sees no goals of A';
+  assert (select count(*) from public.habits) = 0, 'B sees no habits of A';
+  assert (select count(*) from public.english_vocab) = 0, 'B sees no vocabulary of A';
+  begin
+    perform public.charge_subscription(sid, '2026-11-28', gen_random_uuid());
+    raise exception 'B charged A subscription';
+  exception when no_data_found then null;  -- P0002: not found for B
+  end;
+  begin
+    insert into public.habit_logs (habit_id, day) select id, '2026-11-28' from public.habits;  -- 0 rows visible
+    assert not found, 'B cannot log A habits';
   end;
 end $$;
 

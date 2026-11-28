@@ -262,9 +262,9 @@ export function HabitsWidget({ o }: P) {
   const h = o.habits;
   return (
     <Card>
-      <CardHeader title="Hábitos" icon={<Repeat className="size-3.5 text-silver" />} />
+      <CardHeader title="Hábitos" icon={<Repeat className="size-3.5 text-silver" />} href="/progress/habits" />
       {h.total === 0 ? (
-        <p className="text-sm text-dim">Sin hábitos activos. El gestor de hábitos y rachas llega en la Fase 3.</p>
+        <p className="text-sm text-dim">Sin hábitos para hoy. <Link href="/progress/habits" className="-my-2 inline-block py-2 font-medium text-fg underline decoration-line-hi underline-offset-4">Crear uno</Link></p>
       ) : (
         <>
           <Metric value={`${h.done}/${h.total}`} label="completados hoy" />
@@ -279,9 +279,9 @@ export function GoalsWidget({ o, today }: P) {
   const g = o.goals;
   return (
     <Card>
-      <CardHeader title={`Objetivos · ${g.active} activos`} icon={<Flag className="size-3.5 text-silver" />} />
+      <CardHeader title={`Objetivos · ${g.active} activos`} icon={<Flag className="size-3.5 text-silver" />} href="/progress/goals" />
       {g.items.length === 0 ? (
-        <p className="text-sm text-dim">Sin objetivos activos. Los objetivos diarios, semanales y mensuales llegan en la Fase 3.</p>
+        <p className="text-sm text-dim">Sin objetivos activos. <Link href="/progress/goals" className="-my-2 inline-block py-2 font-medium text-fg underline decoration-line-hi underline-offset-4">Crear uno</Link></p>
       ) : (
         <ul className="flex flex-col gap-3">
           {g.items.map((goal) => (
@@ -306,9 +306,9 @@ export function BusinessWidget({ o, currency }: P) {
   const hasData = b.orders > 0 || toNumber(b.ad_spend) > 0;
   return (
     <Card>
-      <CardHeader title="VSA Trends · este mes" icon={<Briefcase className="size-3.5 text-silver" />} />
+      <CardHeader title="VSA Trends · este mes" icon={<Briefcase className="size-3.5 text-silver" />} href="/business" />
       {!hasData ? (
-        <p className="text-sm text-dim">Sin pedidos ni gasto publicitario este mes. El módulo de negocio llega en la Fase 3.</p>
+        <p className="text-sm text-dim">Sin pedidos ni gasto publicitario este mes. <Link href="/business/orders" className="-my-2 inline-block py-2 font-medium text-fg underline decoration-line-hi underline-offset-4">Añadir pedidos</Link></p>
       ) : (
         <div className="grid grid-cols-2 gap-x-3 gap-y-4">
           <Metric value={formatMoney(toNumber(b.net_revenue), currency, 0)} label={`Facturación · ${b.orders} pedidos`} />

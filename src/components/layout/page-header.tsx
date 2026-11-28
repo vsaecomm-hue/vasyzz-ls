@@ -15,7 +15,7 @@ export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; tit
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           {eyebrow && <p className="text-[13px] font-medium leading-snug text-silver">{eyebrow}</p>}
-          <h1 className="truncate text-[28px] font-semibold leading-tight tracking-tight">{title}</h1>
+          <h1 className="truncate text-[24px] font-semibold leading-tight tracking-tight min-[360px]:text-[28px]">{title}</h1>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <button

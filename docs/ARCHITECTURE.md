@@ -126,12 +126,23 @@ Todas las tablas personales: `user_id uuid not null default auth.uid()` → `aut
 - **Fotos**: comprimidas en el iPhone a ≤1600 px, verificadas por *magic bytes* en el servidor, bucket privado y URLs firmadas de 1 h.
 - **Seguridad añadida**: ningún registro puede apuntar a un ejercicio privado de otro usuario (política RLS con `private.exercise_visible`); índices en todas las claves foráneas.
 
-## 8. Plan por fases
+## 8. Fase 3 · decisiones
+
+- **Rentabilidad en la base de datos**: la vista `v_biz_daily` define facturación neta, beneficio bruto y neto; el panel, el Overview y los informes usan las mismas fórmulas. Pedidos pendientes o cancelados no cuentan.
+- **Publicidad**: un registro por plataforma (+ campaña opcional) y día; volver a guardar el mismo día lo actualiza. ROAS atribuido (lo que dice cada plataforma) separado del ROAS total/MER (tus pedidos reales). Sin conexión a Meta/TikTok/Shopify hasta que la autorices.
+- **Suscripciones**: «Registrar cobro» crea el gasto y avanza la fecha (idempotente); el botón solo aparece cuando el cargo está próximo, para evitar dobles cobros accidentales. No hay conexión bancaria.
+- **Huchas**: aportaciones positivas y retiradas negativas; no se puede retirar más del saldo.
+- **Objetivos conectados**: `goal_progress()` calcula entrenos, minutos de inglés, ahorro, pasos, tareas o cardio del periodo desde los registros reales; Overview y Objetivos leen la misma vista `v_goals`.
+- **Hábitos**: rachas y constancia calculadas por una función pura con tests unitarios (días programados, hoy no rompe la racha, hábitos semanales).
+- **Vocabulario**: repaso espaciado 1-3-7-14-30-90 días; el mazo del día se fija al empezar.
+- **Recordatorios**: se entregarán con notificaciones push (Fase 5); no hay botones de recordatorio que no funcionen.
+
+## 9. Plan por fases
 
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 | Estructura, diseño, navegación, auth, Supabase (esquema completo + RLS), Overview, registro rápido (comida, agua, peso, entreno, pasos, sueño, gasto/ingreso, tarea), buscador, ajustes, exportación · auditoría previa a Fase 2 (ver `docs/AUDIT.md`) | ✅ |
 | 2 | Nutrición completa (búsqueda, base personal, favoritos, repetir, Open Food Facts, escáner, texto natural con confirmación, gráficos), Fitness, Gym (rutinas, series, PRs, progresión), Body Tracker (medidas, fotos, comparativas) | ✅ |
-| 3 | Finanzas (presupuestos, suscripciones, huchas), Business VSA Trends, hábitos/rachas, objetivos, calendario, inglés | ⏳ |
+| 3 | Finanzas (presupuestos, suscripciones, huchas), Business VSA Trends, hábitos/rachas, objetivos, calendario, inglés | ✅ |
 | 4 | Asistente IA sobre tus datos, estadísticas y comparativas de periodos, informes | ⏳ |
 | 5 | PWA instalable + push, endurecimiento de seguridad (2FA, borrado de cuenta, backups), pruebas, preparación Apple Health | ⏳ |

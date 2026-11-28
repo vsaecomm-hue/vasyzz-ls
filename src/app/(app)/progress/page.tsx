@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { DeleteButton } from "@/features/logging/delete-button";
 import { QuickAddButton, QuickAddLink } from "@/features/logging/quick-buttons";
 import { TaskCheck } from "@/features/productivity/task-check";
+import { ProgressTabs } from "@/features/productivity/components";
 import { getUserContext } from "@/features/profile/queries";
 import { relativeDay } from "@/lib/dates";
 
@@ -23,6 +24,7 @@ export default async function ProgressPage() {
   return (
     <>
       <PageHeader eyebrow="Productividad" title="Progress" />
+      <ProgressTabs />
       <div className="flex flex-col gap-3">
         <Card>
           <CardHeader title={`Pendientes · ${pending?.length ?? 0}`} icon={<CheckSquare className="size-3.5 text-silver" />} action={<QuickAddButton kind="task" label="Crear tarea" />} />
@@ -61,7 +63,6 @@ export default async function ProgressPage() {
             </ul>
           </Card>
         )}
-        <p className="px-1 text-xs text-dim">Hábitos y rachas, objetivos por periodo, calendario e inglés: Fase 3. Estadísticas: Fase 4.</p>
       </div>
     </>
   );

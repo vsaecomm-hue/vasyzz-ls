@@ -381,9 +381,9 @@ isOneToOne: false
                   ]
                 },"goals": {
                   Row: {
-                    "area": string,"completed_at": string | null,"created_at": string,"current_value": number,"id": string,"metric": string | null,"period": string,"period_end": string,"period_start": string,"status": string,"target_value": number | null,"title": string,"unit": string | null,"updated_at": string,"user_id": string
+                    "area": string,"completed_at": string | null,"created_at": string,"current_value": number,"id": string,"metric": string | null,"period": string,"period_end": string,"period_start": string,"status": string,"target_value": number | null,"title": string,"unit": string | null,"updated_at": string,"user_id": string,"goal_progress": number | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "goal_progress"
                   Insert: {
                     "area"?: string,"completed_at"?: string | null,"created_at"?: string,"current_value"?: number,"id"?: string,"metric"?: string | null,"period": string,"period_end": string,"period_start": string,"status"?: string,"target_value"?: number | null,"title": string,"unit"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
@@ -703,6 +703,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "goals"
       referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "tasks_goal_id_user_id_fkey"
+      columns: ["goal_id","user_id"]
+isOneToOne: false
+      referencedRelation: "v_goals"
+      referencedColumns: ["id","user_id"]
     }
                   ]
                 },"transactions": {
@@ -892,6 +898,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"v_goals": {
+                  Row: {
+                    "area": string,"completed_at": string | null,"created_at": string,"current_value": number,"id": string,"metric": string | null,"period": string,"period_end": string,"period_start": string,"progress": number | null,"status": string,"target_value": number | null,"title": string,"unit": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "area"?: string | null,"completed_at"?: string | null,"created_at"?: string | null,"current_value"?: number | null,"id"?: string | null,"metric"?: string | null,"period"?: string | null,"period_end"?: string | null,"period_start"?: string | null,"progress"?: never,"status"?: string | null,"target_value"?: number | null,"title"?: string | null,"unit"?: string | null,"user_id"?: string | null
+                         }
+                        Update: {
+                           "area"?: string | null,"completed_at"?: string | null,"created_at"?: string | null,"current_value"?: number | null,"id"?: string | null,"metric"?: string | null,"period"?: string | null,"period_end"?: string | null,"period_start"?: string | null,"progress"?: never,"status"?: string | null,"target_value"?: number | null,"title"?: string | null,"unit"?: string | null,"user_id"?: string | null
+                         }
+                        Relationships: [
+                    
+                  ]
                 },"v_savings_balance": {
                   Row: {
                     "balance": number | null,"goal_id": string,"name": string,"position": number,"slug": string,"target_amount": number | null,"target_date": string | null,"user_id": string
@@ -939,6 +959,12 @@ isOneToOne: false
                            },
 "get_overview":
 { Args: { "p_day": string }; Returns: Json
+                           },
+"get_overview_base":
+{ Args: { "p_day": string }; Returns: Json
+                           },
+"goal_progress":
+{ Args: { "g": Omit<Database["public"]['Tables']["goals"]['Row'], Database["public"]['Tables']["goals"]['ComputedFields']> }; Returns: number
                            },
 "log_saved_meal":
 { Args: { "p_client_id": string,"p_day": string,"p_meal": Database["public"]['Enums']["meal_type"],"p_saved_meal_id": string }; Returns: number

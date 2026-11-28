@@ -11,18 +11,18 @@ import { signOut } from "@/features/auth/actions";
 export const metadata: Metadata = { title: "Más" };
 
 const AVAILABLE = [
-  { href: "/health", label: "Health", desc: "Nutrición, agua, peso, sueño", icon: HeartPulse },
-  { href: "/gym", label: "Gym", desc: "Entrenamientos", icon: Dumbbell },
-  { href: "/finance", label: "Finance", desc: "Ingresos, gastos, huchas", icon: Wallet },
-  { href: "/progress", label: "Progress", desc: "Tareas", icon: TrendingUp },
+  { href: "/health", label: "Health", desc: "Nutrición, cuerpo, actividad, sueño", icon: HeartPulse },
+  { href: "/gym", label: "Gym", desc: "Entrenos, rutinas, récords", icon: Dumbbell },
+  { href: "/finance", label: "Finance", desc: "Movimientos, presupuestos, suscripciones, ahorro", icon: Wallet },
+  { href: "/progress", label: "Progress", desc: "Tareas, hábitos, objetivos, calendario", icon: TrendingUp },
+  { href: "/business", label: "Business · VSA Trends", desc: "Pedidos, publicidad, rentabilidad", icon: Briefcase },
+  { href: "/english", label: "English Tracker", desc: "Práctica, vocabulario, diario", icon: Languages },
   { href: "/settings", label: "Ajustes", desc: "Perfil, objetivos, dashboard, exportar", icon: Settings },
 ];
 
 // Shown as roadmap — intentionally not links until each phase ships.
 const UPCOMING = [
-  { label: "Body Tracker y suplementos", phase: "Fase 2", icon: Pill },
-  { label: "Business · VSA Trends", phase: "Fase 3", icon: Briefcase },
-  { label: "English Tracker", phase: "Fase 3", icon: Languages },
+  { label: "Suplementos y recordatorios", phase: "Fase 5", icon: Pill },
   { label: "Asistente IA", phase: "Fase 4", icon: Bot },
   { label: "Estadísticas e informes", phase: "Fase 4", icon: BarChart3 },
 ];
