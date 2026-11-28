@@ -54,26 +54,25 @@ await page.screenshot({ path: `${SHOTS}/02-overview-empty.png`, fullPage: true }
 
 console.log("Quick actions");
 await openQuick("Comida");
-await page.getByRole("dialog").getByLabel("Alimento", { exact: true }).fill("Arroz cocido");
-await page.getByText("Cocinado", { exact: true }).click();
-await page.getByRole("dialog").getByLabel("Cantidad (g)", { exact: true }).fill("200");
-await page.getByRole("dialog").getByLabel("Calorías (kcal)", { exact: true }).fill("260");
-await page.getByRole("dialog").getByLabel("Proteína (g)", { exact: true }).fill("5,4");
-await page.getByRole("dialog").getByLabel("Carbos (g)", { exact: true }).fill("56");
-await page.getByRole("dialog").getByLabel("Grasas (g)", { exact: true }).fill("0,6");
-await page.getByRole("dialog").getByRole("button", { name: "Guardar comida", exact: true }).click();
-await toast("Arroz cocido añadido");
+await page.getByRole("dialog").getByLabel("Buscar alimento").fill("arroz cocido");
+await page.getByRole("dialog").getByRole("button", { name: /Arroz blanco cocido/ }).first().click();
+await page.getByRole("dialog").getByLabel("Cantidad").fill("200");
+await page.getByRole("dialog").getByRole("button", { name: /^Añadir/ }).click();
+await toast("Arroz blanco cocido · 260 kcal");
 check(true, "food saved");
 
-// Validation error must surface clearly and not save
+// Validation error must surface clearly, keep the typed values, and not save
 await openQuick("Comida");
-await page.getByRole("dialog").getByLabel("Alimento", { exact: true }).fill("Error test");
-await page.getByRole("dialog").getByLabel("Cantidad (g)", { exact: true }).fill("10");
-await page.getByRole("dialog").getByLabel("Calorías (kcal)", { exact: true }).fill("abc");
-await page.getByRole("dialog").getByRole("button", { name: "Guardar comida", exact: true }).click();
+await page.getByRole("dialog").getByRole("tab", { name: "Nuevo" }).click();
+await page.getByRole("dialog").getByLabel("Nombre", { exact: true }).fill("Error test");
+await page.getByRole("dialog").getByLabel("Calorías (kcal)").fill("abc");
+await page.getByRole("dialog").getByLabel("Proteína (g)").fill("1");
+await page.getByRole("dialog").getByLabel("Carbohidratos (g)").fill("1");
+await page.getByRole("dialog").getByLabel("Grasas (g)").fill("1");
+await page.getByRole("dialog").getByRole("button", { name: "Crear y elegir cantidad" }).click();
 await page.getByRole("alert").filter({ hasText: "Número no válido" }).first().waitFor();
-check(true, "invalid kcal shows a field error");
-await page.getByRole("dialog").getByRole("button", { name: "Cerrar", exact: true }).click();
+check(await page.getByRole("dialog").getByLabel("Nombre", { exact: true }).inputValue() === "Error test", "invalid kcal shows a field error and keeps the typed values");
+await page.getByRole("button", { name: "Cerrar" }).click();
 
 await openQuick("Agua");
 await page.getByRole("dialog").getByRole("button", { name: "500 ml", exact: true }).click();
@@ -149,7 +148,7 @@ check(true, "task completed from dashboard (and counted as done today)");
 
 console.log("Module pages");
 for (const [path, text, shot] of [
-  ["/health", "Arroz cocido", "04-health"],
+  ["/health", "Arroz blanco cocido", "04-health"],
   ["/gym", "Push", "05-gym"],
   ["/finance", "Cena", "06-finance"],
   ["/progress", "Revisar campañas Meta", "07-progress"],
@@ -183,7 +182,7 @@ check(true, "water entry deleted with confirmation");
 console.log("Search");
 await page.getByRole("button", { name: "Buscar" }).click();
 await page.getByLabel("Buscar en tus datos").fill("arroz");
-await page.getByRole("link", { name: /Arroz cocido/ }).waitFor();
+await page.getByRole("link", { name: /Arroz blanco cocido/ }).waitFor();
 check(true, "global search finds the food entry");
 await page.screenshot({ path: `${SHOTS}/11-search.png` });
 

@@ -87,3 +87,96 @@ export function WeightChart({ data, target }: { data: { day: string; weight_kg: 
     </div>
   );
 }
+
+/**
+ * Generic single-series bar trend. `labels` are pre-formatted on the server so
+ * the chart stays dumb; `target` draws a dashed reference line.
+ */
+export function BarTrend({
+  data,
+  target,
+  unit,
+  color = "var(--color-nutrition)",
+  height = 160,
+  ariaLabel,
+}: {
+  data: { key: string; label: string; title: string; value: number | null }[];
+  target?: number | null;
+  unit: string;
+  color?: string;
+  height?: number;
+  ariaLabel: string;
+}) {
+  const max = Math.max(0, ...data.map((d) => d.value ?? 0), target ?? 0);
+  return (
+    <div className="w-full" style={{ height }} role="img" aria-label={ariaLabel}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }} barCategoryGap={data.length > 20 ? "18%" : "28%"}>
+          <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} interval={data.length > 14 ? Math.ceil(data.length / 7) - 1 : 0} />
+          <YAxis hide domain={[0, max * 1.1 || 100]} />
+          <Tooltip
+            cursor={{ fill: "rgb(255 255 255 / 0.04)" }}
+            content={({ active, payload }) =>
+              active && payload?.[0] ? (
+                <TooltipBox
+                  title={String(payload[0].payload.title)}
+                  value={payload[0].value === null || payload[0].value === undefined ? "Sin registros" : `${formatNumber(Number(payload[0].value))} ${unit}`}
+                />
+              ) : null
+            }
+          />
+          {target ? <ReferenceLine y={target} stroke="var(--color-silver)" strokeDasharray="4 4" strokeOpacity={0.6} /> : null}
+          <Bar dataKey="value" fill={color} radius={[4, 4, 0, 0]} maxBarSize={26} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** Weight: daily weigh-ins (thin, muted) + 7-day rolling average (primary). */
+export function WeightTrend({
+  data,
+  target,
+}: {
+  data: { day: string; weight: number | null; avg7: number | null }[];
+  target: number | null;
+}) {
+  const vals = data.flatMap((d) => [d.weight, d.avg7]).filter((v): v is number => v !== null);
+  const lo = Math.min(...vals, target ?? Infinity);
+  const hi = Math.max(...vals, target ?? -Infinity);
+  const pad = Math.max(0.5, (hi - lo) * 0.12);
+  return (
+    <div>
+      <div className="mb-2 flex gap-4 text-xs text-silver" aria-hidden>
+        <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-fg" />Media 7 días</span>
+        <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-dim" />Pesaje diario</span>
+        {target ? <span className="flex items-center gap-1.5"><span className="w-4 border-t border-dashed border-silver" />Objetivo</span> : null}
+      </div>
+      <div className="h-44 w-full" role="img" aria-label={`Evolución del peso: ${vals.length ? `de ${vals[0]} a ${vals.at(-1)} kg` : "sin datos"}`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
+            <XAxis dataKey="day" tickFormatter={(d: string) => formatShortDate(d)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={40} />
+            <YAxis hide domain={[lo - pad, hi + pad]} />
+            <Tooltip
+              cursor={{ stroke: "var(--color-line-hi)", strokeWidth: 1 }}
+              content={({ active, payload }) => {
+                if (!active || !payload?.length) return null;
+                const p = payload[0].payload as { day: string; weight: number | null; avg7: number | null };
+                return (
+                  <div className="rounded-xl border border-line-hi bg-card-hi px-3 py-2 text-xs shadow-xl shadow-black/40">
+                    <p className="text-dim">{formatShortDate(p.day)}</p>
+                    <p className="tabular text-fg">Pesaje: {p.weight !== null ? `${formatNumber(p.weight, 2)} kg` : "—"}</p>
+                    <p className="tabular font-semibold text-fg">Media 7 d: {p.avg7 !== null ? `${formatNumber(p.avg7, 2)} kg` : "—"}</p>
+                  </div>
+                );
+              }}
+            />
+            {target ? <ReferenceLine y={target} stroke="var(--color-silver)" strokeDasharray="4 4" strokeOpacity={0.6} /> : null}
+            <Line type="monotone" dataKey="weight" stroke="var(--color-dim)" strokeWidth={1.5} connectNulls dot={{ r: 2.5, fill: "var(--color-dim)", strokeWidth: 0 }} activeDot={{ r: 4 }} />
+            <Line type="monotone" dataKey="avg7" stroke="var(--color-fg)" strokeWidth={2} connectNulls dot={false} activeDot={{ r: 5, fill: "var(--color-fg)", stroke: "var(--color-card)", strokeWidth: 2 }} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}

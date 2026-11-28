@@ -6,7 +6,8 @@ import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Segmented, Select, Textarea } from "@/components/ui/field";
 import { useActionForm } from "@/hooks/use-action-form";
-import { addFoodEntry, addTransaction, createTask, logActivity, logSleep, logWater, logWeight, logWorkout } from "./actions";
+import { AddFood } from "@/features/nutrition/add-food";
+import { addTransaction, createTask, logActivity, logSleep, logWater, logWeight, logWorkout } from "./actions";
 
 export type QuickKind = "food" | "water" | "weight" | "workout" | "activity" | "sleep" | "money" | "task";
 export type Category = { id: string; name: string; kind: "income" | "expense" };
@@ -28,7 +29,7 @@ export const QUICK_ACTIONS: { kind: QuickKind; label: string; icon: typeof Apple
 
 const TITLES: Record<QuickKind | "menu", string> = {
   menu: "Añadir",
-  food: "Añadir comida",
+  food: "Añadir alimento",
   water: "Registrar agua",
   weight: "Registrar peso",
   workout: "Registrar entrenamiento",
@@ -55,7 +56,7 @@ export function QuickAddProvider({
       {children}
       <Sheet open={kind !== null} onClose={close} title={kind ? TITLES[kind] : ""}>
         {kind === "menu" && <QuickMenu onPick={setKind} />}
-        {kind === "food" && <FoodForm today={today} onDone={close} />}
+        {kind === "food" && <AddFood today={today} onDone={close} />}
         {kind === "water" && <WaterForm onDone={close} />}
         {kind === "weight" && <WeightForm today={today} onDone={close} />}
         {kind === "workout" && <WorkoutForm today={today} onDone={close} />}
@@ -90,78 +91,10 @@ function FormShell({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-4 pb-2">{children}</div>;
 }
 
-function defaultMeal(): string {
-  const h = new Date().getHours();
-  if (h < 11) return "breakfast";
-  if (h < 16) return "lunch";
-  if (h < 19) return "snack";
-  return "dinner";
-}
-
-function FoodForm({ today, onDone }: { today: string; onDone: () => void }) {
-  const { formAction, pending, formRef, fieldErrors: e } = useActionForm(addFoodEntry, { onSuccess: onDone });
-  return (
-    <form ref={formRef} action={formAction}>
-      <FormShell>
-        <Segmented
-          name="meal"
-          defaultValue={defaultMeal()}
-          options={[
-            { value: "breakfast", label: "Desayuno" },
-            { value: "lunch", label: "Comida" },
-            { value: "snack", label: "Merienda" },
-            { value: "dinner", label: "Cena" },
-            { value: "other", label: "Otro" },
-          ]}
-        />
-        <Field label="Alimento" error={e.name}>
-          <Input name="name" placeholder="p. ej. Arroz basmati" required maxLength={160} autoComplete="off" aria-invalid={!!e.name} />
-        </Field>
-        <div>
-          <span className="mb-1.5 block text-[13px] font-medium text-silver">Peso referido a</span>
-          <Segmented
-            name="state"
-            defaultValue="na"
-            options={[
-              { value: "raw", label: "Crudo" },
-              { value: "cooked", label: "Cocinado" },
-              { value: "na", label: "No aplica" },
-            ]}
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Cantidad (g)" error={e.grams}>
-            <Input name="grams" inputMode="decimal" placeholder="150" required aria-invalid={!!e.grams} />
-          </Field>
-          <Field label="Calorías (kcal)" error={e.kcal}>
-            <Input name="kcal" inputMode="decimal" placeholder="0" required aria-invalid={!!e.kcal} />
-          </Field>
-        </div>
-        <div className="grid grid-cols-3 gap-3">
-          <Field label="Proteína (g)" error={e.protein_g}>
-            <Input name="protein_g" inputMode="decimal" placeholder="0" aria-invalid={!!e.protein_g} />
-          </Field>
-          <Field label="Carbos (g)" error={e.carbs_g}>
-            <Input name="carbs_g" inputMode="decimal" placeholder="0" aria-invalid={!!e.carbs_g} />
-          </Field>
-          <Field label="Grasas (g)" error={e.fat_g}>
-            <Input name="fat_g" inputMode="decimal" placeholder="0" aria-invalid={!!e.fat_g} />
-          </Field>
-        </div>
-        <p className="text-xs text-dim">
-          Valores de la ración consumida. La búsqueda de alimentos, el escáner y el registro por texto llegan en la Fase 2.
-        </p>
-        <input type="hidden" name="day" value={today} />
-        <Button type="submit" pending={pending}>Guardar comida</Button>
-      </FormShell>
-    </form>
-  );
-}
-
 function WaterForm({ onDone }: { onDone: () => void }) {
-  const { formAction, pending, formRef, fieldErrors: e } = useActionForm(logWater, { onSuccess: onDone });
+  const { onSubmit, pending, formRef, fieldErrors: e } = useActionForm(logWater, { onSuccess: onDone });
   return (
-    <form ref={formRef} action={formAction}>
+    <form ref={formRef} onSubmit={onSubmit}>
       <FormShell>
         <div className="grid grid-cols-4 gap-2">
           {[250, 330, 500, 750].map((ml) => (
@@ -182,15 +115,7 @@ function WaterForm({ onDone }: { onDone: () => void }) {
           <Field label="Otra cantidad (ml)" error={e.amount_ml} className="flex-1">
             <Input name="amount_ml_custom" inputMode="numeric" placeholder="200" aria-invalid={!!e.amount_ml} />
           </Field>
-          <Button
-            type="submit"
-            variant="secondary"
-            pending={pending}
-            formAction={(fd: FormData) => {
-              fd.set("amount_ml", String(fd.get("amount_ml_custom") ?? ""));
-              formAction(fd);
-            }}
-          >
+          <Button type="submit" variant="secondary" pending={pending} name="amount_ml" value="custom">
             Añadir
           </Button>
         </div>
@@ -200,9 +125,9 @@ function WaterForm({ onDone }: { onDone: () => void }) {
 }
 
 function WeightForm({ today, onDone }: { today: string; onDone: () => void }) {
-  const { formAction, pending, formRef, fieldErrors: e } = useActionForm(logWeight, { onSuccess: onDone });
+  const { onSubmit, pending, formRef, fieldErrors: e } = useActionForm(logWeight, { onSuccess: onDone });
   return (
-    <form ref={formRef} action={formAction}>
+    <form ref={formRef} onSubmit={onSubmit}>
       <FormShell>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Peso (kg)" error={e.weight_kg}>
@@ -222,9 +147,9 @@ function WeightForm({ today, onDone }: { today: string; onDone: () => void }) {
 }
 
 function WorkoutForm({ today, onDone }: { today: string; onDone: () => void }) {
-  const { formAction, pending, formRef, fieldErrors: e } = useActionForm(logWorkout, { onSuccess: onDone });
+  const { onSubmit, pending, formRef, fieldErrors: e } = useActionForm(logWorkout, { onSuccess: onDone });
   return (
-    <form ref={formRef} action={formAction}>
+    <form ref={formRef} onSubmit={onSubmit}>
       <FormShell>
         <Field label="Entrenamiento" error={e.name}>
           <Input name="name" placeholder="p. ej. Push · Pecho y tríceps" required maxLength={80} aria-invalid={!!e.name} />
@@ -247,10 +172,10 @@ function WorkoutForm({ today, onDone }: { today: string; onDone: () => void }) {
 }
 
 function MoneyForm({ today, categories, onDone }: { today: string; categories: Category[]; onDone: () => void }) {
-  const { formAction, pending, formRef, fieldErrors: e } = useActionForm(addTransaction, { onSuccess: onDone });
+  const { onSubmit, pending, formRef, fieldErrors: e } = useActionForm(addTransaction, { onSuccess: onDone });
   const [kind, setKind] = useState<"expense" | "income">("expense");
   return (
-    <form ref={formRef} action={formAction}>
+    <form ref={formRef} onSubmit={onSubmit}>
       <FormShell>
         <Segmented
           name="kind"
@@ -291,9 +216,9 @@ function MoneyForm({ today, categories, onDone }: { today: string; categories: C
 }
 
 function TaskForm({ onDone }: { onDone: () => void }) {
-  const { formAction, pending, formRef, fieldErrors: e } = useActionForm(createTask, { onSuccess: onDone });
+  const { onSubmit, pending, formRef, fieldErrors: e } = useActionForm(createTask, { onSuccess: onDone });
   return (
-    <form ref={formRef} action={formAction}>
+    <form ref={formRef} onSubmit={onSubmit}>
       <FormShell>
         <Field label="Tarea" error={e.title}>
           <Input name="title" placeholder="¿Qué hay que hacer?" required maxLength={200} autoFocus aria-invalid={!!e.title} />
@@ -317,9 +242,9 @@ function TaskForm({ onDone }: { onDone: () => void }) {
 }
 
 function ActivityForm({ today, onDone }: { today: string; onDone: () => void }) {
-  const { formAction, pending, formRef, fieldErrors: e } = useActionForm(logActivity, { onSuccess: onDone });
+  const { onSubmit, pending, formRef, fieldErrors: e } = useActionForm(logActivity, { onSuccess: onDone });
   return (
-    <form ref={formRef} action={formAction}>
+    <form ref={formRef} onSubmit={onSubmit}>
       <FormShell>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Pasos" error={e.steps}>
@@ -345,9 +270,9 @@ function ActivityForm({ today, onDone }: { today: string; onDone: () => void }) 
 }
 
 function SleepForm({ today, onDone }: { today: string; onDone: () => void }) {
-  const { formAction, pending, formRef, fieldErrors: e } = useActionForm(logSleep, { onSuccess: onDone });
+  const { onSubmit, pending, formRef, fieldErrors: e } = useActionForm(logSleep, { onSuccess: onDone });
   return (
-    <form ref={formRef} action={formAction}>
+    <form ref={formRef} onSubmit={onSubmit}>
       <FormShell>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Me acosté" error={e.bed_time}>

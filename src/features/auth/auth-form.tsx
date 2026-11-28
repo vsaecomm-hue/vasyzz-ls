@@ -23,9 +23,9 @@ export function AuthForm({ next }: { next: string }) {
 }
 
 function SignInForm({ next }: { next: string }) {
-  const { formAction, pending, fieldErrors: e } = useActionForm(signIn, { resetOnSuccess: false });
+  const { onSubmit, pending, fieldErrors: e } = useActionForm(signIn, { resetOnSuccess: false });
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next} />
       <Field label="Email" error={e.email}>
         <Input name="email" type="email" autoComplete="email" required aria-invalid={!!e.email} />
@@ -39,9 +39,9 @@ function SignInForm({ next }: { next: string }) {
 }
 
 function SignUpForm() {
-  const { formAction, pending, formRef, fieldErrors: e } = useActionForm(signUp);
+  const { onSubmit, pending, formRef, fieldErrors: e } = useActionForm(signUp);
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col gap-4">
+    <form ref={formRef} onSubmit={onSubmit} className="flex flex-col gap-4">
       <Field label="Nombre" error={e.display_name}>
         <Input name="display_name" autoComplete="given-name" required maxLength={60} aria-invalid={!!e.display_name} />
       </Field>

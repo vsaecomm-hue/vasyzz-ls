@@ -80,7 +80,10 @@ const waterSchema = z.object({
 });
 
 export async function logWater(_: ActionResult, formData: FormData): Promise<ActionResult> {
-  const parsed = waterSchema.safeParse(formToObject(formData));
+  const input = formToObject(formData);
+  // Preset buttons send amount_ml=250…; the "Añadir" button sends the typed amount.
+  if (input.amount_ml === "custom") input.amount_ml = input.amount_ml_custom;
+  const parsed = waterSchema.safeParse(input);
   if (!parsed.success) return zodFail(parsed.error);
   try {
     const { user, supabase, today } = await getActionContext();
@@ -258,6 +261,10 @@ const DELETABLE = {
   workouts: "Entrenamiento eliminado",
   transactions: "Movimiento eliminado",
   tasks: "Tarea eliminada",
+  body_measurements: "Medidas eliminadas",
+  cardio_sessions: "Sesión de cardio eliminada",
+  activity_days: "Actividad del día eliminada",
+  sleep_logs: "Registro de sueño eliminado",
 } as const;
 export type DeletableTable = keyof typeof DELETABLE;
 

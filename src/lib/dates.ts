@@ -92,3 +92,10 @@ export function zonedToUtc(dateISO: string, time: string, tz: string): Date {
   // Second pass corrects the rare case where the offset differs across a DST change.
   return new Date(guess.getTime() - tzOffsetMinutes(first, tz) * 60000);
 }
+
+/** First day of the month `months` before the month of `iso` (e.g. -11 → 12-month window). */
+export function addMonthsStart(iso: string, months: number): string {
+  const d = parseISODate(monthStart(iso));
+  d.setUTCMonth(d.getUTCMonth() + months);
+  return d.toISOString().slice(0, 10);
+}

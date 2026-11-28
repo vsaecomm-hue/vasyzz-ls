@@ -4,11 +4,11 @@ import { UnauthorizedError } from "@/lib/auth";
 
 /** Uniform result returned by every Server Action (consumed by useActionState). */
 export type ActionResult =
-  | { ok: true; message: string; at: number }
+  | { ok: true; message: string; at: number; data?: Record<string, unknown> }
   | { ok: false; message: string; fieldErrors?: Record<string, string>; at: number }
   | null;
 
-export const ok = (message: string): ActionResult => ({ ok: true, message, at: Date.now() });
+export const ok = (message: string, data?: Record<string, unknown>): ActionResult => ({ ok: true, message, at: Date.now(), data });
 
 export const fail = (message: string, fieldErrors?: Record<string, string>): ActionResult => ({
   ok: false,
@@ -57,8 +57,9 @@ const decimal = z
 export const zNum = (min: number, max: number, msg = "Valor fuera de rango") =>
   decimal.pipe(z.number().min(min, msg).max(max, msg));
 
-export const zOptNum = (min: number, max: number, msg = "Valor fuera de rango") =>
-  z.union([z.undefined(), zNum(min, max, msg)]);
+// `.optional()` (not a union with undefined) so a field that is absent from the
+// form — not just empty — is also accepted.
+export const zOptNum = (min: number, max: number, msg = "Valor fuera de rango") => zNum(min, max, msg).optional();
 
 export const zDate = z.iso.date({ error: "Fecha no válida" });
 export const zClientId = z.uuid({ error: "Solicitud no válida" });

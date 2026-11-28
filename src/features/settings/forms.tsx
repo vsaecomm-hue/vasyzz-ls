@@ -15,9 +15,9 @@ type Profile = {
 };
 
 export function ProfileForm({ profile, timezones }: { profile: Profile; timezones: string[] }) {
-  const { formAction, pending, fieldErrors: e } = useActionForm(updateProfile, { resetOnSuccess: false });
+  const { onSubmit, pending, fieldErrors: e } = useActionForm(updateProfile, { resetOnSuccess: false });
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <Field label="Nombre" error={e.display_name}>
         <Input name="display_name" defaultValue={profile.display_name ?? ""} maxLength={60} />
       </Field>
@@ -73,9 +73,9 @@ const TARGET_FIELDS: { name: string; label: string; mode: "numeric" | "decimal" 
 ];
 
 export function TargetsForm({ targets }: { targets: Targets }) {
-  const { formAction, pending, fieldErrors: e } = useActionForm(updateTargets, { resetOnSuccess: false });
+  const { onSubmit, pending, fieldErrors: e } = useActionForm(updateTargets, { resetOnSuccess: false });
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3">
         {TARGET_FIELDS.map((f) => (
           <Field key={f.name} label={f.label} error={e[f.name]}>

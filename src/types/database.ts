@@ -341,14 +341,14 @@ isOneToOne: false
                   ]
                 },"food_entries": {
                   Row: {
-                    "carbs_g": number,"client_id": string | null,"created_at": string,"eaten_on": string,"fat_g": number,"food_id": string | null,"grams": number,"id": string,"kcal": number,"meal": Database["public"]['Enums']["meal_type"],"name": string,"note": string | null,"protein_g": number,"quantity": number,"source": Database["public"]['Enums']["data_source"],"state": Database["public"]['Enums']["food_state"],"unit": string,"updated_at": string,"user_id": string
+                    "carbs_g": number,"client_id": string | null,"created_at": string,"eaten_on": string,"fat_g": number,"food_id": string | null,"grams": number,"id": string,"kcal": number,"meal": Database["public"]['Enums']["meal_type"],"name": string,"note": string | null,"protein_g": number,"quantity": number,"source": Database["public"]['Enums']["data_source"],"state": Database["public"]['Enums']["food_state"],"unit": string,"unit_label": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "carbs_g"?: number,"client_id"?: string | null,"created_at"?: string,"eaten_on": string,"fat_g"?: number,"food_id"?: string | null,"grams": number,"id"?: string,"kcal": number,"meal"?: Database["public"]['Enums']["meal_type"],"name": string,"note"?: string | null,"protein_g"?: number,"quantity": number,"source"?: Database["public"]['Enums']["data_source"],"state"?: Database["public"]['Enums']["food_state"],"unit"?: string,"updated_at"?: string,"user_id"?: string
+                    "carbs_g"?: number,"client_id"?: string | null,"created_at"?: string,"eaten_on": string,"fat_g"?: number,"food_id"?: string | null,"grams": number,"id"?: string,"kcal": number,"meal"?: Database["public"]['Enums']["meal_type"],"name": string,"note"?: string | null,"protein_g"?: number,"quantity": number,"source"?: Database["public"]['Enums']["data_source"],"state"?: Database["public"]['Enums']["food_state"],"unit"?: string,"unit_label"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "carbs_g"?: number,"client_id"?: string | null,"created_at"?: string,"eaten_on"?: string,"fat_g"?: number,"food_id"?: string | null,"grams"?: number,"id"?: string,"kcal"?: number,"meal"?: Database["public"]['Enums']["meal_type"],"name"?: string,"note"?: string | null,"protein_g"?: number,"quantity"?: number,"source"?: Database["public"]['Enums']["data_source"],"state"?: Database["public"]['Enums']["food_state"],"unit"?: string,"updated_at"?: string,"user_id"?: string
+                    "carbs_g"?: number,"client_id"?: string | null,"created_at"?: string,"eaten_on"?: string,"fat_g"?: number,"food_id"?: string | null,"grams"?: number,"id"?: string,"kcal"?: number,"meal"?: Database["public"]['Enums']["meal_type"],"name"?: string,"note"?: string | null,"protein_g"?: number,"quantity"?: number,"source"?: Database["public"]['Enums']["data_source"],"state"?: Database["public"]['Enums']["food_state"],"unit"?: string,"unit_label"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -361,17 +361,23 @@ isOneToOne: false
                   ]
                 },"foods": {
                   Row: {
-                    "barcode": string | null,"brand": string | null,"carbs_100": number,"created_at": string,"fat_100": number,"fiber_100": number | null,"id": string,"is_favorite": boolean,"kcal_100": number,"last_used_at": string | null,"name": string,"protein_100": number,"salt_100": number | null,"source": Database["public"]['Enums']["data_source"],"state": Database["public"]['Enums']["food_state"],"sugar_100": number | null,"times_used": number,"unit_grams": number | null,"unit_label": string | null,"updated_at": string,"user_id": string
+                    "barcode": string | null,"brand": string | null,"carbs_100": number,"created_at": string,"fat_100": number,"fiber_100": number | null,"id": string,"is_favorite": boolean,"kcal_100": number,"last_used_at": string | null,"name": string,"protein_100": number,"reference_id": string | null,"salt_100": number | null,"source": Database["public"]['Enums']["data_source"],"state": Database["public"]['Enums']["food_state"],"sugar_100": number | null,"times_used": number,"unit_grams": number | null,"unit_label": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "barcode"?: string | null,"brand"?: string | null,"carbs_100"?: number,"created_at"?: string,"fat_100"?: number,"fiber_100"?: number | null,"id"?: string,"is_favorite"?: boolean,"kcal_100": number,"last_used_at"?: string | null,"name": string,"protein_100"?: number,"salt_100"?: number | null,"source"?: Database["public"]['Enums']["data_source"],"state"?: Database["public"]['Enums']["food_state"],"sugar_100"?: number | null,"times_used"?: number,"unit_grams"?: number | null,"unit_label"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "barcode"?: string | null,"brand"?: string | null,"carbs_100"?: number,"created_at"?: string,"fat_100"?: number,"fiber_100"?: number | null,"id"?: string,"is_favorite"?: boolean,"kcal_100": number,"last_used_at"?: string | null,"name": string,"protein_100"?: number,"reference_id"?: string | null,"salt_100"?: number | null,"source"?: Database["public"]['Enums']["data_source"],"state"?: Database["public"]['Enums']["food_state"],"sugar_100"?: number | null,"times_used"?: number,"unit_grams"?: number | null,"unit_label"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "barcode"?: string | null,"brand"?: string | null,"carbs_100"?: number,"created_at"?: string,"fat_100"?: number,"fiber_100"?: number | null,"id"?: string,"is_favorite"?: boolean,"kcal_100"?: number,"last_used_at"?: string | null,"name"?: string,"protein_100"?: number,"salt_100"?: number | null,"source"?: Database["public"]['Enums']["data_source"],"state"?: Database["public"]['Enums']["food_state"],"sugar_100"?: number | null,"times_used"?: number,"unit_grams"?: number | null,"unit_label"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "barcode"?: string | null,"brand"?: string | null,"carbs_100"?: number,"created_at"?: string,"fat_100"?: number,"fiber_100"?: number | null,"id"?: string,"is_favorite"?: boolean,"kcal_100"?: number,"last_used_at"?: string | null,"name"?: string,"protein_100"?: number,"reference_id"?: string | null,"salt_100"?: number | null,"source"?: Database["public"]['Enums']["data_source"],"state"?: Database["public"]['Enums']["food_state"],"sugar_100"?: number | null,"times_used"?: number,"unit_grams"?: number | null,"unit_label"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "foods_reference_id_fkey"
+      columns: ["reference_id"]
+isOneToOne: false
+      referencedRelation: "reference_foods"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"goals": {
                   Row: {
@@ -463,6 +469,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"reference_foods": {
+                  Row: {
+                    "aliases": (string)[],"carbs_100": number,"fat_100": number,"id": string,"kcal_100": number,"name": string,"protein_100": number,"source": string,"state": Database["public"]['Enums']["food_state"],"unit_grams": number | null,"unit_label": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aliases"?: (string)[],"carbs_100": number,"fat_100": number,"id"?: string,"kcal_100": number,"name": string,"protein_100": number,"source"?: string,"state"?: Database["public"]['Enums']["food_state"],"unit_grams"?: number | null,"unit_label"?: string | null
+                  }
+                  Update: {
+                    "aliases"?: (string)[],"carbs_100"?: number,"fat_100"?: number,"id"?: string,"kcal_100"?: number,"name"?: string,"protein_100"?: number,"source"?: string,"state"?: Database["public"]['Enums']["food_state"],"unit_grams"?: number | null,"unit_label"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"reminders": {
                   Row: {
                     "created_at": string,"days_of_week": (number)[] | null,"enabled": boolean,"entity_id": string | null,"entity_type": string,"id": string,"remind_at": string | null,"remind_time": string | null,"title": string,"updated_at": string,"user_id": string
@@ -519,14 +539,14 @@ isOneToOne: false
                   ]
                 },"saved_meal_items": {
                   Row: {
-                    "carbs_g": number,"fat_g": number,"food_id": string | null,"grams": number,"id": string,"kcal": number,"name": string,"position": number,"protein_g": number,"quantity": number,"saved_meal_id": string,"state": Database["public"]['Enums']["food_state"],"unit": string,"user_id": string
+                    "carbs_g": number,"fat_g": number,"food_id": string | null,"grams": number,"id": string,"kcal": number,"name": string,"position": number,"protein_g": number,"quantity": number,"saved_meal_id": string,"state": Database["public"]['Enums']["food_state"],"unit": string,"unit_label": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "carbs_g"?: number,"fat_g"?: number,"food_id"?: string | null,"grams": number,"id"?: string,"kcal": number,"name": string,"position"?: number,"protein_g"?: number,"quantity": number,"saved_meal_id": string,"state"?: Database["public"]['Enums']["food_state"],"unit"?: string,"user_id"?: string
+                    "carbs_g"?: number,"fat_g"?: number,"food_id"?: string | null,"grams": number,"id"?: string,"kcal": number,"name": string,"position"?: number,"protein_g"?: number,"quantity": number,"saved_meal_id": string,"state"?: Database["public"]['Enums']["food_state"],"unit"?: string,"unit_label"?: string | null,"user_id"?: string
                   }
                   Update: {
-                    "carbs_g"?: number,"fat_g"?: number,"food_id"?: string | null,"grams"?: number,"id"?: string,"kcal"?: number,"name"?: string,"position"?: number,"protein_g"?: number,"quantity"?: number,"saved_meal_id"?: string,"state"?: Database["public"]['Enums']["food_state"],"unit"?: string,"user_id"?: string
+                    "carbs_g"?: number,"fat_g"?: number,"food_id"?: string | null,"grams"?: number,"id"?: string,"kcal"?: number,"name"?: string,"position"?: number,"protein_g"?: number,"quantity"?: number,"saved_meal_id"?: string,"state"?: Database["public"]['Enums']["food_state"],"unit"?: string,"unit_label"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -837,12 +857,29 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "get_overview":
+            "copy_meal":
+{ Args: { "p_client_id": string,"p_from_day": string,"p_from_meal": Database["public"]['Enums']["meal_type"],"p_to_day": string,"p_to_meal": Database["public"]['Enums']["meal_type"] }; Returns: number
+                           },
+"get_overview":
 { Args: { "p_day": string }; Returns: Json
+                           },
+"log_saved_meal":
+{ Args: { "p_client_id": string,"p_day": string,"p_meal": Database["public"]['Enums']["meal_type"],"p_saved_meal_id": string }; Returns: number
+                           },
+"norm_text":
+{ Args: { "t": string }; Returns: string
+                           },
+"save_meal_from_day":
+{ Args: { "p_day": string,"p_meal": Database["public"]['Enums']["meal_type"],"p_name": string }; Returns: string
+                           },
+"search_foods":
+{ Args: { "p_limit"?: number,"p_query": string }; Returns: {
+              "barcode": string,"brand": string,"carbs_100": number,"fat_100": number,"id": string,"is_favorite": boolean,"kcal_100": number,"name": string,"origin": string,"protein_100": number,"score": number,"source": string,"state": Database["public"]['Enums']["food_state"],"times_used": number,"unit_grams": number,"unit_label": string
+            }[]
                            }
           }
           Enums: {
-            "data_source": "manual"|"apple_health"|"open_food_facts"|"ai"|"shopify"|"meta_ads"|"tiktok_ads"|"import","food_state": "raw"|"cooked"|"na","meal_type": "breakfast"|"lunch"|"snack"|"dinner"|"other","txn_kind": "income"|"expense","unit_system": "metric"|"imperial"
+            "data_source": "manual"|"apple_health"|"open_food_facts"|"ai"|"shopify"|"meta_ads"|"tiktok_ads"|"import"|"reference","food_state": "raw"|"cooked"|"na","meal_type": "breakfast"|"lunch"|"snack"|"dinner"|"other","txn_kind": "income"|"expense","unit_system": "metric"|"imperial"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -962,7 +999,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "data_source": ["manual", "apple_health", "open_food_facts", "ai", "shopify", "meta_ads", "tiktok_ads", "import"],"food_state": ["raw", "cooked", "na"],"meal_type": ["breakfast", "lunch", "snack", "dinner", "other"],"txn_kind": ["income", "expense"],"unit_system": ["metric", "imperial"]
+            "data_source": ["manual", "apple_health", "open_food_facts", "ai", "shopify", "meta_ads", "tiktok_ads", "import", "reference"],"food_state": ["raw", "cooked", "na"],"meal_type": ["breakfast", "lunch", "snack", "dinner", "other"],"txn_kind": ["income", "expense"],"unit_system": ["metric", "imperial"]
           }
         }
 } as const
