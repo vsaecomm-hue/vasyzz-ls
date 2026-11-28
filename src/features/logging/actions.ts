@@ -227,6 +227,7 @@ const DELETABLE = {
   english_sessions: "Sesión eliminada",
   english_journal: "Entrada eliminada",
   english_vocab: "Palabra eliminada",
+  ai_conversations: "Conversación eliminada",
 } as const;
 export type DeletableTable = keyof typeof DELETABLE;
 

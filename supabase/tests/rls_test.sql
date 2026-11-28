@@ -137,6 +137,38 @@ begin
   end;
 end $$;
 
+-- ---- Phase 4: assistant conversations are private; usage counter is per user ----
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
+insert into public.ai_conversations (id, title) values ('cccccccc-0000-0000-0000-000000000001', 'Conv de A');
+insert into public.ai_messages (conversation_id, role, content, client_id) values
+  ('cccccccc-0000-0000-0000-000000000001', 'user', 'hola', 'cccccccc-0000-0000-0000-0000000000a1'),
+  ('cccccccc-0000-0000-0000-000000000001', 'user', 'otra', 'cccccccc-0000-0000-0000-0000000000a2'),
+  ('cccccccc-0000-0000-0000-000000000001', 'assistant', 'respuesta', null);
+do $$ begin
+  assert public.ai_usage_last_hour() = 2, 'A usage counts only own user messages';
+  begin
+    insert into public.ai_messages (conversation_id, role, content, client_id)
+    values ('cccccccc-0000-0000-0000-000000000001', 'user', 'hola', 'cccccccc-0000-0000-0000-0000000000a1');
+    raise exception 'duplicate client_id accepted';
+  exception when unique_violation then null;
+  end;
+end $$;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
+do $$ begin
+  assert public.ai_usage_last_hour() = 0, 'B usage does not include A';
+  assert (select count(*) from public.ai_conversations) = 0, 'B sees no conversations of A';
+  assert (select count(*) from public.ai_messages) = 0, 'B sees no messages of A';
+  begin
+    insert into public.ai_messages (conversation_id, role, content) values ('cccccccc-0000-0000-0000-000000000001', 'user', 'intruso');
+    raise exception 'B wrote into A conversation';
+  exception when foreign_key_violation or insufficient_privilege then null;
+  end;
+  delete from public.ai_conversations where id = 'cccccccc-0000-0000-0000-000000000001';
+  assert not found, 'B cannot delete A conversation';
+end $$;
+
 -- ---- anon sees nothing ----
 reset role;
 set local role anon;

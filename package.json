@@ -12,9 +12,11 @@
     "test:db": "psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -q -f supabase/tests/rls_test.sql",
     "test:e2e": "for t in phase1 phase2-nutrition phase2-body phase2-gym phase3-finance phase3-business phase3-productivity phase3-english; do node tests/e2e/$t.mjs http://localhost:3000 ./screenshots || exit 1; done",
     "check": "npm run typecheck && npm run lint && npm run build",
-    "test:unit": "node --experimental-strip-types --no-warnings --test tests/unit/*.test.ts"
+    "test:unit": "node --experimental-strip-types --no-warnings --test tests/unit/*.test.ts",
+    "test:e2e:assistant": "node tests/fake-anthropic.mjs 4010 ./fake-anthropic.log.jsonl & FAKE_PID=$!; FAKE_LOG=./fake-anthropic.log.jsonl node tests/e2e/phase4-assistant.mjs http://localhost:3000 ./screenshots; R=$?; kill $FAKE_PID; exit $R"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "@zxing/browser": "^0.2.1",

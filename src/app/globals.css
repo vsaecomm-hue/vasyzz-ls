@@ -100,3 +100,12 @@ dialog::backdrop {
 /* Hide scrollbars on horizontal chip rows */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Printable reports (Imprimir / Guardar como PDF) */
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  nav[aria-label="Navegación principal"], [role="status"], dialog { display: none !important; }
+  main { padding-bottom: 0 !important; }
+  a { color: inherit; text-decoration: none; }
+}

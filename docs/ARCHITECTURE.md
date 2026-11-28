@@ -137,12 +137,23 @@ Todas las tablas personales: `user_id uuid not null default auth.uid()` → `aut
 - **Vocabulario**: repaso espaciado 1-3-7-14-30-90 días; el mazo del día se fija al empezar.
 - **Recordatorios**: se entregarán con notificaciones push (Fase 5); no hay botones de recordatorio que no funcionen.
 
-## 9. Plan por fases
+## 9. Fase 4 · decisiones
+
+- **Estadísticas**: una sola función SQL `get_period_stats(desde, hasta)` calcula todos los módulos para cualquier periodo (semana, mes, año o fechas libres, máx. ~3 años). La página compara siempre con el periodo anterior equivalente y avisa si el periodo está en curso. Las medias de nutrición son **por día registrado** (no se rellenan días vacíos con ceros). Informe imprimible / PDF desde el navegador y exportación CSV (con protección contra inyección de fórmulas).
+- **Asistente IA** — alternativas valoradas: (a) agente gestionado por el proveedor, (b) bucle propio sobre la API de mensajes. Elegido **(b)**: los datos nunca salen del servidor salvo el resultado de cada consulta, y el proveedor se puede cambiar implementando una interfaz (`src/lib/ai/types.ts → AIProvider`).
+  - **Herramientas de solo lectura** (`features/assistant/tools.ts`): 10 consultas predefinidas (resumen del día, estadísticas de periodo, comidas, peso, entrenos, finanzas, negocio, productividad, inglés, sueño/actividad). Se ejecutan con tu sesión, así que **RLS garantiza que solo ven tus filas**. El modelo no puede escribir SQL ni modificar datos. Cada entrada del modelo se valida con zod antes de ejecutarse.
+  - **Sin inventar**: el prompt obliga a consultar antes de dar cifras, a decir «no hay registros» cuando no los hay, y a separar facturación/beneficio.
+  - **Privacidad**: al proveedor solo se envían tu pregunta, el historial de esa conversación (últimos 24 mensajes), la fecha/zona/moneda/nombre y los resultados de las consultas. Nunca tu email ni tu id. La clave vive solo en el servidor.
+  - **Coste y abuso**: límite de 30 mensajes/hora por usuario (contado en la base de datos), mensajes de máx. 4.000 caracteres, máx. 8 rondas de consultas por respuesta. Mensajes idempotentes (`client_id`) para no duplicar al reintentar.
+  - **Modelo**: `claude-opus-5-5` con esfuerzo medio y *fallback* automático del lado del servidor: si el modelo rechaza una petición por seguridad, la API la reintenta con un modelo alternativo dentro de la misma llamada; el modelo que respondió queda guardado en cada mensaje.
+  - Conversaciones guardadas en `ai_conversations` / `ai_messages` (RLS), con historial y borrado.
+
+## 10. Plan por fases
 
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 | Estructura, diseño, navegación, auth, Supabase (esquema completo + RLS), Overview, registro rápido (comida, agua, peso, entreno, pasos, sueño, gasto/ingreso, tarea), buscador, ajustes, exportación · auditoría previa a Fase 2 (ver `docs/AUDIT.md`) | ✅ |
 | 2 | Nutrición completa (búsqueda, base personal, favoritos, repetir, Open Food Facts, escáner, texto natural con confirmación, gráficos), Fitness, Gym (rutinas, series, PRs, progresión), Body Tracker (medidas, fotos, comparativas) | ✅ |
 | 3 | Finanzas (presupuestos, suscripciones, huchas), Business VSA Trends, hábitos/rachas, objetivos, calendario, inglés | ✅ |
-| 4 | Asistente IA sobre tus datos, estadísticas y comparativas de periodos, informes | ⏳ |
+| 4 | Asistente IA sobre tus datos, estadísticas y comparativas de periodos, informes | ✅ |
 | 5 | PWA instalable + push, endurecimiento de seguridad (2FA, borrado de cuenta, backups), pruebas, preparación Apple Health | ⏳ |

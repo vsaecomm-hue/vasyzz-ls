@@ -17,14 +17,14 @@ const AVAILABLE = [
   { href: "/progress", label: "Progress", desc: "Tareas, hábitos, objetivos, calendario", icon: TrendingUp },
   { href: "/business", label: "Business · VSA Trends", desc: "Pedidos, publicidad, rentabilidad", icon: Briefcase },
   { href: "/english", label: "English Tracker", desc: "Práctica, vocabulario, diario", icon: Languages },
+  { href: "/assistant", label: "Asistente IA", desc: "Pregunta sobre tus propios datos", icon: Bot },
+  { href: "/stats", label: "Estadísticas e informes", desc: "Periodos, comparativas, exportar", icon: BarChart3 },
   { href: "/settings", label: "Ajustes", desc: "Perfil, objetivos, dashboard, exportar", icon: Settings },
 ];
 
 // Shown as roadmap — intentionally not links until each phase ships.
 const UPCOMING = [
   { label: "Suplementos y recordatorios", phase: "Fase 5", icon: Pill },
-  { label: "Asistente IA", phase: "Fase 4", icon: Bot },
-  { label: "Estadísticas e informes", phase: "Fase 4", icon: BarChart3 },
 ];
 
 export default function MorePage() {

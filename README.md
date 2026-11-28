@@ -13,6 +13,9 @@ Arquitectura, modelo de datos y plan de fases: [`docs/ARCHITECTURE.md`](docs/ARC
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | servidor y navegador | Supabase → Project Settings → API Keys → *Publishable key* (`sb_publishable_…`) | No (protegida por RLS) |
 | `NEXT_PUBLIC_SITE_URL` | enlaces de email, cookie `Secure`, CSP | tu dominio, p. ej. `https://vasyzz-ls.vercel.app` | No |
 | `SUPABASE_SECRET_KEY` | solo servidor (borrado de cuenta, Fase 5) | Supabase → API Keys → *Secret key* (`sb_secret_…`) | **Sí** — nunca con prefijo `NEXT_PUBLIC_` |
+| `ANTHROPIC_API_KEY` | solo servidor (asistente IA) | console.anthropic.com → *API Keys* → *Create Key* | **Sí** — nunca con prefijo `NEXT_PUBLIC_`. Sin ella el asistente muestra «sin configurar» |
+| `AI_MODEL` | opcional | por defecto `claude-opus-5-5` | No |
+| `AI_PROVIDER` | opcional | por defecto `anthropic` (preparado para añadir otros) | No |
 
 Plantilla: [`.env.example`](.env.example). `.env.local` está en `.gitignore`.
 
@@ -36,6 +39,8 @@ npm run check                 # TypeScript + ESLint + build de producción
 npm run test:db               # aislamiento RLS + cálculos (transacción con rollback)
 npm run build && npm start    # y en otra terminal:
 npm run test:e2e              # flujo completo en iPhone emulado (Playwright)
+npm run test:e2e:assistant    # estadísticas + asistente contra un doble de pruebas local de la API
+                               # (arranca la app con ANTHROPIC_BASE_URL=http://127.0.0.1:4010 ANTHROPIC_API_KEY=test)
 ```
 
 ## Puesta en producción
@@ -61,9 +66,10 @@ npm run test:e2e              # flujo completo en iPhone emulado (Playwright)
 ### Vercel (vercel.com → Add New → Project)
 
 1. Importa el repositorio de GitHub. *Framework preset*: Next.js (se detecta solo). No cambies los comandos de build.
-2. *Environment Variables* (Production y Preview): las 4 de la tabla de arriba. `NEXT_PUBLIC_SITE_URL` con `https://`.
+2. *Environment Variables* (Production y Preview): las 4 primeras de la tabla de arriba, más `ANTHROPIC_API_KEY` para el asistente. `NEXT_PUBLIC_SITE_URL` con `https://`.
 3. Deploy. Copia el dominio asignado y ponlo en *Site URL* / *Redirect URLs* de Supabase (paso 2) y en `NEXT_PUBLIC_SITE_URL`; vuelve a desplegar si lo cambiaste.
-4. Recomendado: *Settings → Functions → Region* cerca de tu proyecto de Supabase (p. ej. `fra1` si Supabase está en Frankfurt).
+4. El asistente transmite la respuesta en streaming durante hasta 300 s (`maxDuration`); en el plan Hobby de Vercel el límite efectivo puede ser menor, pero las respuestas normales tardan segundos.
+5. Recomendado: *Settings → Functions → Region* cerca de tu proyecto de Supabase (p. ej. `fra1` si Supabase está en Frankfurt).
 
 ### iPhone
 

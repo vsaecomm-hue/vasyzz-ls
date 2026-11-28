@@ -53,14 +53,14 @@ export type Database = {
                   ]
                 },"ai_messages": {
                   Row: {
-                    "content": string,"conversation_id": string,"created_at": string,"id": string,"model": string | null,"provider": string | null,"role": string,"tool_data": Json | null,"user_id": string
+                    "client_id": string | null,"content": string,"conversation_id": string,"created_at": string,"id": string,"model": string | null,"provider": string | null,"role": string,"tool_data": Json | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "content": string,"conversation_id": string,"created_at"?: string,"id"?: string,"model"?: string | null,"provider"?: string | null,"role": string,"tool_data"?: Json | null,"user_id"?: string
+                    "client_id"?: string | null,"content": string,"conversation_id": string,"created_at"?: string,"id"?: string,"model"?: string | null,"provider"?: string | null,"role": string,"tool_data"?: Json | null,"user_id"?: string
                   }
                   Update: {
-                    "content"?: string,"conversation_id"?: string,"created_at"?: string,"id"?: string,"model"?: string | null,"provider"?: string | null,"role"?: string,"tool_data"?: Json | null,"user_id"?: string
+                    "client_id"?: string | null,"content"?: string,"conversation_id"?: string,"created_at"?: string,"id"?: string,"model"?: string | null,"provider"?: string | null,"role"?: string,"tool_data"?: Json | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -951,7 +951,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "charge_subscription":
+            "ai_usage_last_hour":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"charge_subscription":
 { Args: { "p_client_id": string,"p_day": string,"p_subscription_id": string }; Returns: boolean
                            },
 "copy_meal":
@@ -962,6 +965,9 @@ isOneToOne: false
                            },
 "get_overview_base":
 { Args: { "p_day": string }; Returns: Json
+                           },
+"get_period_stats":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
 "goal_progress":
 { Args: { "g": Omit<Database["public"]['Tables']["goals"]['Row'], Database["public"]['Tables']["goals"]['ComputedFields']> }; Returns: number

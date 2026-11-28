@@ -20,6 +20,7 @@ const TABS = [
   { href: "/progress/habits", label: "Hábitos" },
   { href: "/progress/goals", label: "Objetivos" },
   { href: "/progress/calendar", label: "Calendario" },
+  { href: "/stats", label: "Estadísticas" },
 ];
 
 export function ProgressTabs() {
@@ -28,6 +29,7 @@ export function ProgressTabs() {
     <nav aria-label="Secciones de Progress" className="no-scrollbar -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4">
       {TABS.map((t) => {
         const active = t.href === "/progress" ? path === "/progress" : path.startsWith(t.href);
+        // "/stats" lives outside /progress but belongs to this hub.
         return (
           <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className={cn("flex h-9 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-colors", active ? "bg-fg text-bg" : "border border-line text-silver hover:text-fg")}>
             {t.label}
