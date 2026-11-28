@@ -1,0 +1,110 @@
+-- RLS + business-logic smoke test. Run against the LOCAL database only:
+--   psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql
+-- Everything runs inside a transaction that is rolled back.
+begin;
+
+-- Two users (the signup trigger bootstraps their rows)
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+values
+  ('11111111-1111-1111-1111-111111111111', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'a@test.local', '{"display_name":"Ana"}', now(), now()),
+  ('22222222-2222-2222-2222-222222222222', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'b@test.local', '{}', now(), now());
+
+do $$ begin
+  assert (select count(*) from public.profiles where user_id in ('11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222')) = 2, 'profiles bootstrapped';
+  assert (select count(*) from public.savings_goals where user_id = '11111111-1111-1111-1111-111111111111') = 4, 'savings goals bootstrapped';
+  assert (select count(*) from public.dashboard_widgets where user_id = '11111111-1111-1111-1111-111111111111') = 11, 'widgets bootstrapped';
+end $$;
+
+-- ---- act as user A ----
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
+
+insert into public.food_entries (client_id, eaten_on, meal, name, quantity, unit, grams, kcal, protein_g, carbs_g, fat_g)
+values ('aaaaaaaa-0000-0000-0000-000000000001', '2026-11-28', 'lunch', 'Arroz cocido', 200, 'g', 200, 260, 5.4, 56, 0.6),
+       ('aaaaaaaa-0000-0000-0000-000000000002', '2026-11-28', 'lunch', 'Pechuga de pollo (cruda)', 150, 'g', 150, 165, 34.5, 0, 2.7);
+
+-- Idempotency: replaying the same client_id must not create a duplicate
+insert into public.food_entries (client_id, eaten_on, meal, name, quantity, unit, grams, kcal)
+values ('aaaaaaaa-0000-0000-0000-000000000001', '2026-11-28', 'lunch', 'Arroz cocido', 200, 'g', 200, 260)
+on conflict (user_id, client_id) do nothing;
+
+insert into public.water_logs (client_id, day, amount_ml) values (gen_random_uuid(), '2026-11-28', 500), (gen_random_uuid(), '2026-11-28', 250);
+insert into public.body_weights (measured_on, weight_kg) values ('2026-11-27', 80.4), ('2026-11-28', 80.0);
+insert into public.workouts (name, performed_on) values ('Push', '2026-11-28');
+insert into public.transactions (kind, amount, occurred_on, description) values ('income', 2000, '2026-11-01', 'Nómina'), ('expense', 45.50, '2026-11-28', 'Cena');
+insert into public.savings_movements (goal_id, amount, occurred_on)
+  select id, 300, '2026-11-15' from public.savings_goals where slug = 'bali-2027';
+insert into public.tasks (title, due_on) values ('Revisar campañas', '2026-11-28');
+insert into public.biz_orders (ordered_on, revenue, refunds, product_cost, shipping_cost, fees) values ('2026-11-20', 100, 0, 30, 8, 3.5);
+insert into public.biz_ad_spend (platform, day, spend) values ('meta', '2026-11-20', 25);
+
+do $$
+declare o jsonb := public.get_overview('2026-11-28');
+begin
+  assert (o #>> '{nutrition,kcal}')::numeric = 425, 'kcal today = 425, got ' || (o #>> '{nutrition,kcal}');
+  assert (o #>> '{nutrition,entries}')::int = 2, 'no duplicate entry';
+  assert (o ->> 'water_ml')::int = 750, 'water 750';
+  assert (o #>> '{weight,latest,weight_kg}')::numeric = 80.0, 'latest weight';
+  assert (o #>> '{training,today}')::int = 1, 'one workout today';
+  assert (o #>> '{finance,balance}')::numeric = 1954.50, 'balance';
+  assert (o #>> '{finance,savings_total}')::numeric = 300, 'savings';
+  assert (o #>> '{tasks,pending}')::int = 1, 'tasks';
+  assert (o #>> '{business,net_revenue}')::numeric = 100, 'revenue';
+  assert (o #>> '{business,gross_profit}')::numeric = 58.5, 'gross profit 100-30-8-3.5';
+  assert (o #>> '{business,net_profit}')::numeric = 33.5, 'net profit = gross - ads';
+  assert jsonb_array_length(o -> 'kcal_7d') = 7, '7-day series';
+end $$;
+
+-- ---- act as user B: must see nothing of A, and cannot write as A ----
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
+
+do $$
+declare o jsonb := public.get_overview('2026-11-28');
+begin
+  assert (select count(*) from public.food_entries) = 0, 'B cannot read A food';
+  assert (select count(*) from public.transactions) = 0, 'B cannot read A transactions';
+  assert (select count(*) from public.profiles) = 1, 'B sees only own profile';
+  assert (select count(*) from public.v_biz_daily) = 0, 'views respect RLS';
+  assert (o #>> '{nutrition,kcal}')::numeric = 0, 'B overview is empty';
+  assert (select count(*) from public.exercises) > 0, 'global exercise library readable';
+end $$;
+
+do $$ begin
+  begin
+    insert into public.food_entries (user_id, eaten_on, name, quantity, grams, kcal)
+    values ('11111111-1111-1111-1111-111111111111', '2026-11-28', 'Hack', 1, 1, 1);
+    raise exception 'B was able to insert as A';
+  exception when insufficient_privilege then null;  -- RLS violation expected
+  end;
+
+  update public.transactions set amount = 1 where true;   -- affects 0 rows under RLS
+  assert not found, 'B update touched nothing';
+
+  begin
+    -- B tries to attach a set to A's workout via composite FK → must fail
+    insert into public.workout_sets (workout_id, exercise_id, set_number, reps, weight_kg)
+    select w.id, (select id from public.exercises limit 1), 1, 5, 100
+    from (select id from public.workouts) w;  -- B sees no workouts → inserts 0 rows
+    assert not found, 'no cross-user set';
+  end;
+
+  begin
+    update public.exercises set name = 'hacked' where user_id is null;
+    assert not found, 'global library is read-only';
+  end;
+end $$;
+
+-- ---- anon sees nothing ----
+reset role;
+set local role anon;
+do $$ begin
+  begin
+    perform 1 from public.food_entries;
+    raise exception 'anon could read';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+reset role;
+select 'ALL RLS TESTS PASSED' as result;
+rollback;

@@ -1,0 +1,127 @@
+# VASYZZ LS · Arquitectura
+
+> YOUR LIFE. YOUR DATA. YOUR RULES.
+
+## 1. Arquitectura general
+
+```
+iPhone (PWA, Safari)  ─┐
+Navegador escritorio  ─┤ HTTPS
+                       ▼
+        Next.js 16 (App Router, React 19, TypeScript)
+        ├─ proxy.ts ............ refresca sesión + protege rutas
+        ├─ Server Components ... leen datos (siempre dinámicos, nunca cacheados entre usuarios)
+        ├─ Server Actions ...... escriben datos (zod + re-verificación de sesión en cada acción)
+        └─ Route Handlers ...... /api/export, /auth/confirm (y en el futuro /api/ai, /api/health/ingest)
+                       │  cliente Supabase con la clave *publishable* + cookie del usuario
+                       ▼
+        Supabase
+        ├─ Auth ........ email + contraseña (JWT verificado con getClaims)
+        ├─ PostgreSQL .. RLS en TODAS las tablas personales; vistas security_invoker; RPC get_overview
+        └─ Storage ..... bucket privado `progress-photos/<user_id>/…`
+```
+
+**Decisiones técnicas clave**
+
+| Decisión | Alternativas | Elegida y por qué |
+|---|---|---|
+| Render | Cache Components / ISR / dinámico | **Dinámico por petición.** Todo es dato privado; cachear no aporta y añade riesgo de fuga entre sesiones. |
+| Escrituras | API REST propia / cliente Supabase en navegador / Server Actions | **Server Actions**: validación en servidor, sin exponer lógica, funcionan sin JS. |
+| Seguridad de datos | Filtros en código / RLS | **RLS en la BD** (y además filtros en código). Aunque haya un bug en la app, la BD no devuelve datos de otro usuario. |
+| Duplicados | Debounce en UI / idempotencia en BD | **Ambos**: botón deshabilitado mientras envía + `client_id` único por envío con `UNIQUE (user_id, client_id)`. Registros "uno por día" (peso, sueño, actividad) usan `UNIQUE (user_id, día)` + upsert. |
+| Dashboard | N consultas / 1 RPC | **1 RPC `get_overview(day)`** con `SECURITY INVOKER` (respeta RLS). Una sola ida y vuelta. |
+| "Hoy" | Fecha del servidor (UTC) / zona del usuario | **Zona horaria del perfil** (por defecto Europe/Madrid). |
+| IA (Fase 4) | Llamar al modelo desde el cliente / servidor | **Servidor**, con interfaz `AIProvider` intercambiable y *tool calling* sobre consultas SQL predefinidas (el modelo nunca inventa cifras: solo resume lo que devuelven las herramientas). |
+| Apple Health | Simularlo / app nativa | **App nativa iOS (Fase 5+)** que envía muestras a `/api/health/ingest`. Ya preparado: columnas `source` + `external_id` únicos. No se simula nada. |
+
+## 2. Estructura de carpetas
+
+```
+src/
+├─ app/
+│  ├─ layout.tsx                 raíz: fuentes, metadatos iOS, ToastProvider
+│  ├─ login/                     acceso / registro
+│  ├─ auth/confirm/route.ts      enlace de confirmación de email
+│  ├─ api/export/route.ts        exportación JSON de todos tus datos
+│  └─ (app)/                     zona autenticada (shell + barra inferior)
+│     ├─ page.tsx                OVERVIEW
+│     ├─ health/ gym/ finance/ progress/ more/ settings/
+│     ├─ loading.tsx  error.tsx
+├─ components/
+│  ├─ ui/                        Card, Button, Field, Sheet, Toast, Progress, List…
+│  ├─ layout/                    BottomNav, PageHeader
+│  └─ charts/                    gráficos Recharts
+├─ features/<módulo>/            queries.ts (lectura) · actions.ts (escritura) · componentes
+│  ├─ auth/ overview/ logging/ profile/ productivity/ search/ settings/
+├─ hooks/use-action-form.ts      formularios: pending, errores, toasts, idempotencia
+├─ lib/                          supabase/, auth (DAL), dates (zonas horarias), format, actions (zod)
+├─ types/database.ts             tipos generados desde el esquema real
+└─ proxy.ts
+supabase/
+├─ migrations/                   esquema completo (todas las fases), versionado
+└─ tests/rls_test.sql            pruebas de aislamiento RLS y de cálculos
+tests/e2e/phase1.mjs             prueba end-to-end en iPhone emulado
+```
+
+Cada módulo nuevo = carpeta en `features/` + ruta en `app/(app)/`. Las tablas ya existen.
+
+## 3. Modelo de base de datos
+
+Todas las tablas personales: `user_id uuid not null default auth.uid()` → `auth.users ON DELETE CASCADE`, RLS `owner_select/insert/update/delete` (`user_id = auth.uid()`), `updated_at` automático. Las aplica una única función (`private.secure_owned_table`) para que las reglas sean idénticas en todo el sistema.
+
+| Dominio | Tablas |
+|---|---|
+| Núcleo | `profiles` (1:1 usuario), `user_targets`, `dashboard_widgets`, `integrations` (estado, **nunca** secretos), `reminders` |
+| Nutrición | `foods` (base personal, por 100 g, crudo/cocinado/n.a., código de barras), `food_entries` (snapshot de valores, editable), `saved_meals` → `saved_meal_items` |
+| Actividad | `activity_days` (1 por día), `cardio_sessions` (FC, `external_id` para HealthKit) |
+| Cuerpo | `body_weights` (1 por día), `body_measurements`, `progress_photos` (ruta en Storage privado) |
+| Descanso | `sleep_logs` (1 por noche, horas reales), `water_logs`, `supplements` → `supplement_logs` |
+| Gym | `exercises` (biblioteca global de solo lectura + propios), `routines` → `routine_exercises`, `workouts` → `workout_sets` (tipo: calentamiento/normal/dropset/fallo, RPE, descanso) |
+| Finanzas | `finance_categories` (con presupuesto), `transactions`, `subscriptions`, `savings_goals` (Bali 2027, Ahorro personal, Tecnología, Capital de negocio) → `savings_movements` |
+| Negocio | `biz_suppliers`, `biz_products`, `biz_orders` → `biz_order_items`, `biz_campaigns`, `biz_ad_spend` (Meta/TikTok, diario), `biz_expenses` |
+| Productividad | `goals`, `tasks` (→ goal), `events`, `habits` → `habit_logs` |
+| Inglés | `english_sessions`, `english_journal`, `english_vocab` |
+| IA | `ai_conversations` → `ai_messages` |
+
+**Vistas** (`security_invoker`): `v_daily_nutrition`, `v_exercise_prs` (1RM Epley), `v_weight_weekly`, `v_savings_balance`, `v_biz_daily`.
+
+**Rentabilidad (sin confundir facturación y beneficio):**
+- Facturación neta = facturación − reembolsos
+- Beneficio bruto = facturación neta − coste producto − envío − comisiones
+- Beneficio neto = beneficio bruto − publicidad − otros gastos
+
+## 4. Relaciones e integridad
+
+- Hijos referencian al padre con **FK compuesta `(parent_id, user_id)`** → imposible colgar un registro de una fila de otro usuario, aunque se conozca su id.
+- Valores de historial (`food_entries`, `biz_order_items`) guardan **snapshot**: editar un alimento no reescribe el pasado.
+- `ON DELETE SET NULL (col)` donde el hijo debe sobrevivir (p. ej. borrar una categoría no borra gastos).
+- `CHECK` de rangos en todas las magnitudes (peso 20–400 kg, % grasa 2–70, etc.).
+
+## 5. Autenticación y seguridad
+
+- Supabase Auth (email + contraseña). Cookies httpOnly gestionadas por `@supabase/ssr`.
+- `proxy.ts` refresca el token y redirige a `/login`; `/api/*` responde 401.
+- Cada Server Action vuelve a verificar la sesión (`authedClient()`), porque son accesibles por POST directo.
+- **Lista de emails permitidos en la BD** (`private.signup_allowlist`): si tiene filas, solo esos emails pueden registrarse — bloquea también llamadas directas a la API.
+- Claves: solo la *publishable* llega al navegador; la *secret* es solo de servidor y no se usa todavía.
+- Cabeceras: Content-Security-Policy, HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; respuestas privadas con `Cache-Control: private, no-store`.
+- Cookie de sesión `Secure` + `SameSite=Lax` en HTTPS. Confirmación de email por PKCE (`/auth/confirm?code=…`) o `token_hash`.
+- Cuentas nuevas **sin objetivos predefinidos**: ningún número del dashboard procede de valores que el usuario no haya introducido.
+- Fotos: bucket privado, políticas por carpeta `<user_id>/`.
+
+## 6. Diseño
+
+- Fondo `#080A0D`, tarjetas `#171B20`, bordes `#262C34`, texto blanco y plata `#A7B0BA`. Geist + cifras tabulares.
+- Colores de dominio/macros validados para daltonismo y contraste ≥ 3:1 sobre la tarjeta.
+- Mobile-first: safe areas del iPhone, inputs de 16 px (sin zoom), hojas inferiores nativas (`<dialog>`), sin hover pegajoso, `prefers-reduced-motion`.
+- Cada pantalla: estado de carga (skeleton), vacío, error con reintento, toasts de confirmación.
+
+## 7. Plan por fases
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 1 | Estructura, diseño, navegación, auth, Supabase (esquema completo + RLS), Overview, registro rápido (comida, agua, peso, entreno, pasos, sueño, gasto/ingreso, tarea), buscador, ajustes, exportación · auditoría previa a Fase 2 (ver `docs/AUDIT.md`) | ✅ |
+| 2 | Nutrición completa (búsqueda, base personal, favoritos, repetir, Open Food Facts, escáner, texto natural con confirmación, gráficos), Fitness, Gym (rutinas, series, PRs, progresión), Body Tracker (medidas, fotos, comparativas) | ⏳ |
+| 3 | Finanzas (presupuestos, suscripciones, huchas), Business VSA Trends, hábitos/rachas, objetivos, calendario, inglés | ⏳ |
+| 4 | Asistente IA sobre tus datos, estadísticas y comparativas de periodos, informes | ⏳ |
+| 5 | PWA instalable + push, endurecimiento de seguridad (2FA, borrado de cuenta, backups), pruebas, preparación Apple Health | ⏳ |

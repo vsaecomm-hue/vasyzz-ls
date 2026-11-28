@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# VASYZZ LS
 
-## Getting Started
+**YOUR LIFE. YOUR DATA. YOUR RULES.** — Centro de control personal: salud, nutrición, entrenamiento, finanzas, negocio y productividad.
 
-First, run the development server:
+Stack: Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Supabase (Postgres + Auth + Storage) · Recharts.
+Arquitectura, modelo de datos y plan de fases: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Variables de entorno
+
+| Variable | Dónde se usa | De dónde sale | ¿Secreta? |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | servidor y navegador | Supabase → Project Settings → Data API → *Project URL* | No |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | servidor y navegador | Supabase → Project Settings → API Keys → *Publishable key* (`sb_publishable_…`) | No (protegida por RLS) |
+| `NEXT_PUBLIC_SITE_URL` | enlaces de email, cookie `Secure`, CSP | tu dominio, p. ej. `https://vasyzz-ls.vercel.app` | No |
+| `SUPABASE_SECRET_KEY` | solo servidor (borrado de cuenta, Fase 5) | Supabase → API Keys → *Secret key* (`sb_secret_…`) | **Sí** — nunca con prefijo `NEXT_PUBLIC_` |
+
+Plantilla: [`.env.example`](.env.example). `.env.local` está en `.gitignore`.
+
+## Desarrollo local
+
+Requisitos: Node 20+, Docker.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npx supabase start            # Postgres + Auth + Storage locales; aplica las migraciones
+cp .env.example .env.local    # pega la URL y la publishable key que imprime `supabase start`
+npm run dev                   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Comprobaciones:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run check                 # TypeScript + ESLint + build de producción
+npm run test:db               # aislamiento RLS + cálculos (transacción con rollback)
+npm run build && npm start    # y en otra terminal:
+npm run test:e2e              # flujo completo en iPhone emulado (Playwright)
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Puesta en producción
 
-## Learn More
+### Supabase (supabase.com/dashboard → tu proyecto)
 
-To learn more about Next.js, take a look at the following resources:
+1. **Aplicar el esquema** desde tu ordenador:
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <REF-DE-TU-PROYECTO>
+   npx supabase db push          # aplica supabase/migrations/* (aditivas, no borran datos)
+   ```
+2. **Authentication → URL Configuration**
+   - *Site URL*: `https://<tu-dominio>`
+   - *Redirect URLs*: añade `https://<tu-dominio>/auth/confirm`
+3. **Authentication → Sign In / Providers → Email**: deja activado *Confirm email*.
+4. **Hacerla privada** (las dos capas):
+   - SQL Editor → `insert into private.signup_allowlist (email) values ('tu-email@dominio.com');`
+   - Cuando ya hayas creado tu cuenta: *Authentication → Sign In / Providers → desactivar "Allow new users to sign up"*.
+5. **Email**: el servidor de correo por defecto de Supabase solo envía a los miembros de tu organización y con un límite muy bajo por hora. Para una sola persona basta; si no te llega el email, configura un SMTP propio en *Authentication → Emails → SMTP Settings* (p. ej. Resend).
+6. Opcional recomendado: *Authentication → Policies* → longitud mínima de contraseña 8+ y protección contra contraseñas filtradas (si tu plan la incluye).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Vercel (vercel.com → Add New → Project)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Importa el repositorio de GitHub. *Framework preset*: Next.js (se detecta solo). No cambies los comandos de build.
+2. *Environment Variables* (Production y Preview): las 4 de la tabla de arriba. `NEXT_PUBLIC_SITE_URL` con `https://`.
+3. Deploy. Copia el dominio asignado y ponlo en *Site URL* / *Redirect URLs* de Supabase (paso 2) y en `NEXT_PUBLIC_SITE_URL`; vuelve a desplegar si lo cambiaste.
+4. Recomendado: *Settings → Functions → Region* cerca de tu proyecto de Supabase (p. ej. `fra1` si Supabase está en Frankfurt).
 
-## Deploy on Vercel
+### iPhone
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Safari → tu dominio → Compartir → *Añadir a pantalla de inicio*. (Modo app completo, offline y notificaciones: Fase 5.)
