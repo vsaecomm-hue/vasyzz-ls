@@ -1,9 +1,14 @@
-import type { ComponentProps, ReactNode } from "react";
+import { cloneElement, isValidElement, useId, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 const control =
   "w-full rounded-xl border border-line bg-bg/60 px-3.5 text-fg placeholder:text-dim outline-none transition-colors focus:border-silver/60 focus:bg-bg aria-[invalid=true]:border-bad/70";
 
+/**
+ * Label + control + hint/error. The label is tied to the control by id, and the
+ * hint/error is announced as its *description* (aria-describedby), so screen
+ * readers read "Coste producto (€)" as the name, not the hint text.
+ */
 export function Field({
   label,
   error,
@@ -17,16 +22,21 @@ export function Field({
   children: ReactNode;
   className?: string;
 }) {
+  const autoId = useId();
+  const descId = `${autoId}-desc`;
+  const child = isValidElement(children) ? (children as ReactElement<{ id?: string; "aria-describedby"?: string }>) : null;
+  const controlId = child?.props.id ?? autoId;
+  const described = error || hint ? descId : undefined;
   return (
-    <label className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      <span className="text-[13px] font-medium text-silver">{label}</span>
-      {children}
+    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
+      <label htmlFor={controlId} className="text-[13px] font-medium text-silver">{label}</label>
+      {child ? cloneElement(child, { id: controlId, "aria-describedby": described }) : children}
       {error ? (
-        <span className="text-xs text-bad" role="alert">{error}</span>
+        <span id={descId} className="text-xs text-bad" role="alert">{error}</span>
       ) : hint ? (
-        <span className="text-xs text-dim">{hint}</span>
+        <span id={descId} className="text-xs text-dim">{hint}</span>
       ) : null}
-    </label>
+    </div>
   );
 }
 

@@ -220,3 +220,65 @@ export function ProgressionChart({ data }: { data: { day: string; e1rm: number |
     </div>
   );
 }
+
+/** Income vs expense per month: two series, same unit → grouped bars, one axis, legend. */
+export function IncomeExpenseChart({ data, currency = "EUR", aLabel = "Ingresos", bLabel = "Gastos", showBalance = true }: { data: { key: string; label: string; title: string; income: number; expense: number }[]; currency?: string; aLabel?: string; bLabel?: string; showBalance?: boolean }) {
+  const money = (n: number) => new Intl.NumberFormat("es-ES", { style: "currency", currency, maximumFractionDigits: 0 }).format(n);
+  return (
+    <div>
+      <div className="mb-2 flex gap-4 text-xs text-silver" aria-hidden>
+        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: "var(--color-water)" }} />{aLabel}</span>
+        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: "var(--color-nutrition)" }} />{bLabel}</span>
+      </div>
+      <div className="h-48 w-full" role="img" aria-label={`${aLabel} y ${bLabel.toLowerCase()}: ${data.map((d) => `${d.title} ${money(d.income)} / ${money(d.expense)}`).join("; ")}`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }} barGap={2} barCategoryGap="24%">
+            <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} interval={0} />
+            <YAxis hide domain={[(min: number) => Math.min(0, min), "auto"]} />
+            <ReferenceLine y={0} stroke="var(--color-line-hi)" />
+            <Tooltip
+              cursor={{ fill: "rgb(255 255 255 / 0.04)" }}
+              content={({ active, payload }) => {
+                if (!active || !payload?.length) return null;
+                const p = payload[0].payload as { title: string; income: number; expense: number };
+                return (
+                  <div className="rounded-xl border border-line-hi bg-card-hi px-3 py-2 text-xs shadow-xl shadow-black/40">
+                    <p className="text-dim">{p.title}</p>
+                    <p className="tabular text-fg">{aLabel}: {money(p.income)}</p>
+                    <p className="tabular text-fg">{bLabel}: {money(p.expense)}</p>
+                    {showBalance && <p className="tabular font-semibold text-fg">Balance: {money(p.income - p.expense)}</p>}
+                  </div>
+                );
+              }}
+            />
+            <Bar dataKey="income" fill="var(--color-water)" radius={[4, 4, 0, 0]} maxBarSize={18} />
+            <Bar dataKey="expense" fill="var(--color-nutrition)" radius={[4, 4, 0, 0]} maxBarSize={18} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+/** Single-series line (e.g. cumulative savings). */
+export function LineTrend({ data, unit, ariaLabel, target }: { data: { key: string; label: string; title: string; value: number }[]; unit: string; ariaLabel: string; target?: number | null }) {
+  const vals = data.map((d) => d.value);
+  const lo = Math.min(0, ...vals);
+  const hi = Math.max(...vals, target ?? 0);
+  return (
+    <div className="h-40 w-full" role="img" aria-label={ariaLabel}>
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
+          <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} interval={0} />
+          <YAxis hide domain={[lo, hi * 1.1 || 1]} />
+          <Tooltip
+            cursor={{ stroke: "var(--color-line-hi)", strokeWidth: 1 }}
+            content={({ active, payload }) => (active && payload?.[0] ? <TooltipBox title={String(payload[0].payload.title)} value={`${formatNumber(Number(payload[0].value), 2)} ${unit}`} /> : null)}
+          />
+          {target ? <ReferenceLine y={target} stroke="var(--color-silver)" strokeDasharray="4 4" strokeOpacity={0.6} /> : null}
+          <Line type="monotone" dataKey="value" stroke="var(--color-fg)" strokeWidth={2} dot={{ r: 3, fill: "var(--color-fg)", strokeWidth: 0 }} activeDot={{ r: 5, stroke: "var(--color-card)", strokeWidth: 2 }} />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

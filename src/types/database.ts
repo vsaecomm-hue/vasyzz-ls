@@ -285,14 +285,14 @@ isOneToOne: false
                   ]
                 },"english_vocab": {
                   Row: {
-                    "created_at": string,"example": string | null,"id": string,"mastered": boolean,"meaning": string | null,"next_review_on": string | null,"term": string,"updated_at": string,"user_id": string
+                    "created_at": string,"example": string | null,"id": string,"mastered": boolean,"meaning": string | null,"next_review_on": string | null,"review_step": number,"term": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"example"?: string | null,"id"?: string,"mastered"?: boolean,"meaning"?: string | null,"next_review_on"?: string | null,"term": string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"example"?: string | null,"id"?: string,"mastered"?: boolean,"meaning"?: string | null,"next_review_on"?: string | null,"review_step"?: number,"term": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"example"?: string | null,"id"?: string,"mastered"?: boolean,"meaning"?: string | null,"next_review_on"?: string | null,"term"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"example"?: string | null,"id"?: string,"mastered"?: boolean,"meaning"?: string | null,"next_review_on"?: string | null,"review_step"?: number,"term"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -381,14 +381,14 @@ isOneToOne: false
                   ]
                 },"goals": {
                   Row: {
-                    "area": string,"completed_at": string | null,"created_at": string,"current_value": number,"id": string,"period": string,"period_end": string,"period_start": string,"status": string,"target_value": number | null,"title": string,"unit": string | null,"updated_at": string,"user_id": string
+                    "area": string,"completed_at": string | null,"created_at": string,"current_value": number,"id": string,"metric": string | null,"period": string,"period_end": string,"period_start": string,"status": string,"target_value": number | null,"title": string,"unit": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "area"?: string,"completed_at"?: string | null,"created_at"?: string,"current_value"?: number,"id"?: string,"period": string,"period_end": string,"period_start": string,"status"?: string,"target_value"?: number | null,"title": string,"unit"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "area"?: string,"completed_at"?: string | null,"created_at"?: string,"current_value"?: number,"id"?: string,"metric"?: string | null,"period": string,"period_end": string,"period_start": string,"status"?: string,"target_value"?: number | null,"title": string,"unit"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "area"?: string,"completed_at"?: string | null,"created_at"?: string,"current_value"?: number,"id"?: string,"period"?: string,"period_end"?: string,"period_start"?: string,"status"?: string,"target_value"?: number | null,"title"?: string,"unit"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "area"?: string,"completed_at"?: string | null,"created_at"?: string,"current_value"?: number,"id"?: string,"metric"?: string | null,"period"?: string,"period_end"?: string,"period_start"?: string,"status"?: string,"target_value"?: number | null,"title"?: string,"unit"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -633,14 +633,14 @@ isOneToOne: false
                   ]
                 },"subscriptions": {
                   Row: {
-                    "active": boolean,"amount": number,"billing_cycle": string,"category_id": string | null,"created_at": string,"currency": string,"id": string,"name": string,"next_charge_on": string | null,"updated_at": string,"user_id": string
+                    "active": boolean,"amount": number,"billing_cycle": string,"category_id": string | null,"created_at": string,"currency": string,"id": string,"last_charged_on": string | null,"name": string,"next_charge_on": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"amount": number,"billing_cycle"?: string,"category_id"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"name": string,"next_charge_on"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "active"?: boolean,"amount": number,"billing_cycle"?: string,"category_id"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"last_charged_on"?: string | null,"name": string,"next_charge_on"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "active"?: boolean,"amount"?: number,"billing_cycle"?: string,"category_id"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"name"?: string,"next_charge_on"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "active"?: boolean,"amount"?: number,"billing_cycle"?: string,"category_id"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"last_charged_on"?: string | null,"name"?: string,"next_charge_on"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -884,6 +884,14 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"v_finance_monthly": {
+                  Row: {
+                    "expense": number | null,"income": number | null,"month": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 },"v_savings_balance": {
                   Row: {
                     "balance": number | null,"goal_id": string,"name": string,"position": number,"slug": string,"target_amount": number | null,"target_date": string | null,"user_id": string
@@ -891,6 +899,26 @@ isOneToOne: false
                   ComputedFields: never
                   Relationships: [
                     
+                  ]
+                },"v_savings_monthly": {
+                  Row: {
+                    "goal_id": string,"month": string | null,"net": number | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "savings_movements_goal_id_user_id_fkey"
+      columns: ["goal_id","user_id"]
+isOneToOne: false
+      referencedRelation: "savings_goals"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "savings_movements_goal_id_user_id_fkey"
+      columns: ["goal_id","user_id"]
+isOneToOne: false
+      referencedRelation: "v_savings_balance"
+      referencedColumns: ["goal_id","user_id"]
+    }
                   ]
                 },"v_weight_weekly": {
                   Row: {
@@ -903,7 +931,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "copy_meal":
+            "charge_subscription":
+{ Args: { "p_client_id": string,"p_day": string,"p_subscription_id": string }; Returns: boolean
+                           },
+"copy_meal":
 { Args: { "p_client_id": string,"p_from_day": string,"p_from_meal": Database["public"]['Enums']["meal_type"],"p_to_day": string,"p_to_meal": Database["public"]['Enums']["meal_type"] }; Returns: number
                            },
 "get_overview":

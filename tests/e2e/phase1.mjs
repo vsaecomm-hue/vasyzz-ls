@@ -150,7 +150,7 @@ console.log("Module pages");
 for (const [path, text, shot] of [
   ["/health", "Arroz blanco cocido", "04-health"],
   ["/gym", "Push", "05-gym"],
-  ["/finance", "Cena", "06-finance"],
+  ["/finance/movements", "Cena", "06-finance"],
   ["/progress", "Revisar campañas Meta", "07-progress"],
   ["/more", "EN DESARROLLO", "08-more"],
   ["/settings", "Objetivos", "09-settings"],

@@ -1,0 +1,118 @@
+// Phase 3 · Business (VSA Trends) E2E. node tests/e2e/phase3-business.mjs [baseUrl] [shotsDir]
+import { createRequire } from "node:module";
+import { mkdirSync } from "node:fs";
+import { execSync } from "node:child_process";
+const { chromium, devices } = createRequire(import.meta.url)("playwright");
+const BASE = process.argv[2] ?? "http://localhost:3000";
+const SHOTS = process.argv[3] ?? "./screenshots";
+const DB = process.env.DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+mkdirSync(SHOTS, { recursive: true });
+const sql = (q) => execSync(`psql "${DB}" -At -c "${q.replace(/"/g, '\\"')}"`).toString().trim();
+let failures = 0;
+const check = (c, m) => { console.log(`${c ? "  ✓" : "  ✗"} ${m}`); if (!c) failures++; };
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ ...devices["iPhone 15 Pro"], locale: "es-ES", timezoneId: "Europe/Madrid" });
+const page = await ctx.newPage();
+const errors = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+const dlg = () => page.getByRole("dialog");
+const toast = (t) => page.getByRole("status").filter({ hasText: t }).first().waitFor({ timeout: 15000 });
+const closed = () => page.locator("dialog[open]").waitFor({ state: "detached", timeout: 15000 });
+const text = async () => (await page.locator("main").innerText()).replace(/[  ]/g, " ");
+const ready = async (path) => { await page.goto(`${BASE}${path}`); await page.locator("main h1").waitFor(); };
+
+const email = `biz-${Date.now()}@test.local`;
+await page.goto(`${BASE}/login`);
+await page.getByRole("button", { name: "¿Primera vez? Crear cuenta" }).click();
+await page.getByLabel("Nombre").fill("Vasyl"); await page.getByLabel("Email").fill(email); await page.getByLabel("Contraseña").fill("password-123");
+await page.getByRole("button", { name: "Crear cuenta" }).click();
+await page.waitForURL(`${BASE}/`);
+const uid = sql(`select id from auth.users where email='${email}'`);
+const q = (s) => sql(s.replaceAll(":uid", `'${uid}'`));
+
+console.log("Supplier + product");
+await ready("/business/products");
+await page.getByRole("button", { name: "Proveedor" }).click();
+await dlg().getByLabel("Nombre").fill("CJ Dropshipping");
+await dlg().getByRole("button", { name: "Crear proveedor" }).click();
+await toast("Proveedor creado"); await closed();
+await page.getByRole("button", { name: "Producto" }).click();
+await dlg().getByLabel("Nombre").fill("Lámpara LED");
+await dlg().getByLabel("SKU").fill("LAMP-01");
+await dlg().getByLabel("Precio de venta (€)").fill("39,90");
+await dlg().getByLabel("Coste unitario (€)").fill("9,50");
+await dlg().getByLabel("Envío por pedido (€)").fill("4,20");
+await dlg().getByLabel("Proveedor", { exact: true }).selectOption({ label: "CJ Dropshipping" });
+await dlg().getByRole("button", { name: "Crear producto" }).click();
+await toast("Producto creado"); await closed();
+check((await text()).includes("26,20 €") && (await text()).includes("66 %"), "unit margin 39,90 − 9,50 − 4,20 = 26,20 € (66 %)");
+
+console.log("Orders");
+await ready("/business/orders");
+const addOrder = async (num, revenue, qty, fees, refunds) => {
+  await page.locator("dialog[open]").waitFor({ state: "detached" });
+  await page.getByRole("button", { name: "Pedido", exact: true }).click();
+  await dlg().getByLabel("Nº de pedido").fill(num);
+  await dlg().getByLabel("Producto", { exact: true }).selectOption({ label: "Lámpara LED" });
+  await dlg().getByLabel("Unidades").fill(qty);
+  await dlg().getByLabel("Facturado al cliente (€)").fill(revenue);
+  await dlg().getByLabel("Comisiones (€)").fill(fees);
+  if (refunds) await dlg().getByLabel("Reembolsado (€)").fill(refunds);
+  await dlg().getByRole("button", { name: "Añadir pedido" }).click();
+};
+await addOrder("#1001", "39,90", "1", "1,50", "50");
+await dlg().getByText("Mayor que la facturación").waitFor();
+check(true, "refund above revenue is rejected (values kept)");
+await dlg().getByLabel("Reembolsado (€)").fill("");
+await dlg().getByRole("button", { name: "Añadir pedido" }).click();
+await toast("Pedido guardado"); await closed();
+await addOrder("#1002", "79,80", "2", "2,80");
+await toast("Pedido guardado"); await closed();
+check(q("select string_agg(product_cost||'/'||shipping_cost, ',' order by order_number) from biz_orders where user_id=:uid") === "9.50/4.20,19.00/4.20", "costs auto-filled from product × units");
+
+console.log("Ads (Meta same-day update) + TikTok + expense");
+await ready("/business/ads");
+const addAd = async (platform, spend, extra = {}) => {
+  await page.locator("dialog[open]").waitFor({ state: "detached" });
+  await page.getByRole("button", { name: "Día de anuncios" }).click();
+  await dlg().getByLabel("Plataforma", { exact: true }).selectOption(platform);
+  await dlg().getByLabel("Gasto (€)").fill(spend);
+  for (const [k, v] of Object.entries(extra)) await dlg().getByLabel(k).fill(v);
+  await dlg().getByRole("button", { name: "Guardar" }).click();
+};
+await addAd("meta", "30", { "Impresiones": "8000", "Clics": "160", "Compras atribuidas": "3", "Ingresos atribuidos (€)": "119,70" });
+await toast("Gasto publicitario guardado"); await closed();
+await addAd("meta", "35", { "Impresiones": "8000", "Clics": "160", "Compras atribuidas": "3", "Ingresos atribuidos (€)": "119,70" });
+await toast("Publicidad del día actualizada"); await closed();
+check(q("select count(*)||':'||sum(spend) from biz_ad_spend where user_id=:uid and platform='meta'") === "1:35.00", "same day + platform updates instead of duplicating");
+await addAd("tiktok", "12");
+await toast("Gasto publicitario guardado"); await closed();
+await ready("/business/expenses");
+await page.getByRole("button", { name: "Gasto", exact: true }).click();
+await dlg().getByLabel("Importe (€)").fill("9,99");
+await dlg().getByLabel("Concepto").fill("App de reseñas");
+await dlg().getByRole("button", { name: "Guardar gasto" }).click();
+await toast("Gasto del negocio guardado"); await closed();
+
+console.log("Profitability panel");
+await ready("/business");
+const t = await text();
+check(t.includes("119,70 €") || t.includes("120 €"), "net revenue 119,70 €");
+check(t.includes("Beneficio bruto") && t.includes("78,50 €"), "gross profit 119,70 − 28,50 − 8,40 − 4,30 = 78,50 €");
+check(t.includes("21,51 €") && t.includes("margen 18 %"), "net profit 78,50 − 47 − 9,99 = 21,51 € · margin 18 %");
+check(t.includes("2,55×") && t.includes("59,85 €") && t.includes("23,50 €"), "MER 2,55× · AOV 59,85 € · cost per order 23,50 €");
+check(t.includes("Meta Ads") && t.includes("ROAS atribuido 3,42×") && t.includes("CTR 2 %") && t.includes("CPA 11,67 €"), "per-platform ROAS 3,42×, CPA 11,67 €, CTR 2 %");
+check(await page.locator(".recharts-bar-rectangle").first().waitFor({ timeout: 8000 }).then(() => true).catch(() => false), "6-month chart renders");
+await page.waitForTimeout(1200);
+await page.screenshot({ path: `${SHOTS}/p3-03-business.png`, fullPage: true });
+
+console.log("Overview integration");
+await ready("/");
+const o = await text();
+check(o.includes("Beneficio neto") && o.includes("22 €") && o.includes("Facturación · 2 pedidos"), "Overview business card shows the same figures (rounded)");
+
+check(errors.length === 0, `no browser errors${errors.length ? ": " + errors.join(" | ") : ""}`);
+await browser.close();
+console.log(failures ? `\n${failures} CHECK(S) FAILED` : "\nALL BUSINESS CHECKS PASSED");
+process.exit(failures ? 1 : 0);

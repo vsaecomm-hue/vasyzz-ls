@@ -99,3 +99,8 @@ export function addMonthsStart(iso: string, months: number): string {
   d.setUTCMonth(d.getUTCMonth() + months);
   return d.toISOString().slice(0, 10);
 }
+
+/** "28 nov", or "1 jul 2027" when the date is not in the current year. */
+export function formatDateSmart(iso: string, today: string): string {
+  return iso.slice(0, 4) === today.slice(0, 4) ? formatShortDate(iso) : `${formatShortDate(iso)} ${iso.slice(0, 4)}`;
+}

@@ -213,6 +213,20 @@ const DELETABLE = {
   cardio_sessions: "Sesión de cardio eliminada",
   activity_days: "Actividad del día eliminada",
   sleep_logs: "Registro de sueño eliminado",
+  subscriptions: "Suscripción eliminada (sus cobros pasados se conservan)",
+  savings_movements: "Movimiento de la hucha eliminado",
+  biz_orders: "Pedido eliminado",
+  biz_ad_spend: "Registro de publicidad eliminado",
+  biz_expenses: "Gasto del negocio eliminado",
+  biz_products: "Producto eliminado",
+  biz_suppliers: "Proveedor eliminado",
+  biz_campaigns: "Campaña eliminada",
+  goals: "Objetivo eliminado",
+  habits: "Hábito eliminado (y su historial)",
+  events: "Evento eliminado",
+  english_sessions: "Sesión eliminada",
+  english_journal: "Entrada eliminada",
+  english_vocab: "Palabra eliminada",
 } as const;
 export type DeletableTable = keyof typeof DELETABLE;
 
