@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "db:types": "supabase gen types typescript --local > src/types/database.ts",
     "test:db": "psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -q -f supabase/tests/rls_test.sql",
-    "test:e2e": "node tests/e2e/phase1.mjs http://localhost:3000 ./screenshots",
+    "test:e2e": "for t in phase1 phase2-nutrition phase2-body phase2-gym; do node tests/e2e/$t.mjs http://localhost:3000 ./screenshots || exit 1; done",
     "check": "npm run typecheck && npm run lint && npm run build",
     "test:unit": "node --experimental-strip-types --no-warnings --test tests/unit/*.test.ts"
   },

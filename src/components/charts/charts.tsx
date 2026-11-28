@@ -180,3 +180,43 @@ export function WeightTrend({
     </div>
   );
 }
+
+/** Exercise progression: best estimated 1RM and top working weight per session (same unit → one axis). */
+export function ProgressionChart({ data }: { data: { day: string; e1rm: number | null; top: number | null }[] }) {
+  const vals = data.flatMap((d) => [d.e1rm, d.top]).filter((v): v is number => v !== null);
+  const lo = Math.min(...vals);
+  const hi = Math.max(...vals);
+  const pad = Math.max(1, (hi - lo) * 0.15);
+  return (
+    <div>
+      <div className="mb-2 flex gap-4 text-xs text-silver" aria-hidden>
+        <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-fg" />1RM estimado</span>
+        <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded" style={{ background: "var(--color-activity)" }} />Peso máximo</span>
+      </div>
+      <div className="h-48 w-full" role="img" aria-label={`Progresión: ${data.length} sesiones, 1RM estimado de ${data[0]?.e1rm ?? "—"} a ${data.at(-1)?.e1rm ?? "—"} kg`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
+            <XAxis dataKey="day" tickFormatter={(d: string) => formatShortDate(d)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={36} />
+            <YAxis hide domain={[lo - pad, hi + pad]} />
+            <Tooltip
+              cursor={{ stroke: "var(--color-line-hi)", strokeWidth: 1 }}
+              content={({ active, payload }) => {
+                if (!active || !payload?.length) return null;
+                const p = payload[0].payload as { day: string; e1rm: number | null; top: number | null };
+                return (
+                  <div className="rounded-xl border border-line-hi bg-card-hi px-3 py-2 text-xs shadow-xl shadow-black/40">
+                    <p className="text-dim">{formatShortDate(p.day)}</p>
+                    <p className="tabular font-semibold text-fg">1RM≈ {p.e1rm !== null ? `${formatNumber(p.e1rm, 1)} kg` : "—"}</p>
+                    <p className="tabular text-fg">Peso máx.: {p.top !== null ? `${formatNumber(p.top, 1)} kg` : "—"}</p>
+                  </div>
+                );
+              }}
+            />
+            <Line type="monotone" dataKey="top" stroke="var(--color-activity)" strokeWidth={2} connectNulls dot={{ r: 3, fill: "var(--color-activity)", strokeWidth: 0 }} />
+            <Line type="monotone" dataKey="e1rm" stroke="var(--color-fg)" strokeWidth={2} connectNulls dot={{ r: 3, fill: "var(--color-fg)", strokeWidth: 0 }} activeDot={{ r: 5, stroke: "var(--color-card)", strokeWidth: 2 }} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}

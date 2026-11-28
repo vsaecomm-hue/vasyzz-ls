@@ -19,6 +19,7 @@ end $$;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
 
+insert into public.foods (name, kcal_100, protein_100) values ('Pollo de A', 120, 22);
 insert into public.food_entries (client_id, eaten_on, meal, name, quantity, unit, grams, kcal, protein_g, carbs_g, fat_g)
 values ('aaaaaaaa-0000-0000-0000-000000000001', '2026-11-28', 'lunch', 'Arroz cocido', 200, 'g', 200, 260, 5.4, 56, 0.6),
        ('aaaaaaaa-0000-0000-0000-000000000002', '2026-11-28', 'lunch', 'Pechuga de pollo (cruda)', 150, 'g', 150, 165, 34.5, 0, 2.7);
@@ -91,6 +92,21 @@ do $$ begin
   begin
     update public.exercises set name = 'hacked' where user_id is null;
     assert not found, 'global library is read-only';
+  end;
+end $$;
+
+-- ---- Phase 2: shared reference data is read-only; personal search is private ----
+do $$ begin
+  assert (select count(*) from public.reference_foods) > 50, 'reference foods readable';
+  begin
+    insert into public.reference_foods (name, kcal_100, protein_100, carbs_100, fat_100) values ('Hack', 1, 1, 1, 1);
+    raise exception 'B could write reference foods';
+  exception when insufficient_privilege then null;
+  end;
+  assert not exists (select 1 from public.search_foods('pollo', 50) where origin = 'mine'), 'B search never returns A personal foods';
+  begin
+    perform public.copy_meal('2026-11-28', 'lunch', '2026-11-28', 'lunch', gen_random_uuid());
+    assert (select count(*) from public.food_entries) = 0, 'copy_meal cannot copy A entries into B';
   end;
 end $$;
 

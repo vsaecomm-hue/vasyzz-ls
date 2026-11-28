@@ -16,6 +16,8 @@ Arquitectura, modelo de datos y plan de fases: [`docs/ARCHITECTURE.md`](docs/ARC
 
 Plantilla: [`.env.example`](.env.example). `.env.local` está en `.gitignore`.
 
+Servicios externos de la Fase 2 (sin claves): **Open Food Facts** (`world.openfoodfacts.org`, `search.openfoodfacts.org`), llamado solo desde el servidor. Si tu hosting restringe la salida a internet, permite esos dos dominios.
+
 ## Desarrollo local
 
 Requisitos: Node 20+, Docker.

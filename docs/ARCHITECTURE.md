@@ -116,12 +116,22 @@ Todas las tablas personales: `user_id uuid not null default auth.uid()` → `aut
 - Mobile-first: safe areas del iPhone, inputs de 16 px (sin zoom), hojas inferiores nativas (`<dialog>`), sin hover pegajoso, `prefers-reduced-motion`.
 - Cada pantalla: estado de carga (skeleton), vacío, error con reintento, toasts de confirmación.
 
-## 7. Plan por fases
+## 7. Fase 2 · decisiones
+
+- **Alimentos de referencia**: tabla compartida de solo lectura (valores medios USDA) para que el registro por texto funcione desde el primer día. Se muestra siempre como *estimación* con su fuente y se copia a tu base personal al usarla.
+- **Texto natural**: intérprete determinista (sin IA todavía). Solo divide cantidades y alimentos; el emparejamiento usa datos reales y **nada se guarda sin tu confirmación**. En la Fase 4 se podrá sustituir por el asistente IA sin cambiar la pantalla de confirmación.
+- **Open Food Facts**: solo desde el servidor (tu IP y sesión no salen del navegador). Los valores se vuelven a pedir en el servidor al guardar; nunca se confía en los enviados por el navegador. Productos con datos incompletos se descartan.
+- **Escáner**: ZXing en el navegador (Safari no tiene `BarcodeDetector`). Requiere HTTPS.
+- **Gym en vivo**: cada serie se guarda al instante (idempotente por `client_id`); `workout_exercises` guarda el plan aunque aún no haya series. 1RM estimado con Epley (1–12 reps, sin calentamientos).
+- **Fotos**: comprimidas en el iPhone a ≤1600 px, verificadas por *magic bytes* en el servidor, bucket privado y URLs firmadas de 1 h.
+- **Seguridad añadida**: ningún registro puede apuntar a un ejercicio privado de otro usuario (política RLS con `private.exercise_visible`); índices en todas las claves foráneas.
+
+## 8. Plan por fases
 
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 | Estructura, diseño, navegación, auth, Supabase (esquema completo + RLS), Overview, registro rápido (comida, agua, peso, entreno, pasos, sueño, gasto/ingreso, tarea), buscador, ajustes, exportación · auditoría previa a Fase 2 (ver `docs/AUDIT.md`) | ✅ |
-| 2 | Nutrición completa (búsqueda, base personal, favoritos, repetir, Open Food Facts, escáner, texto natural con confirmación, gráficos), Fitness, Gym (rutinas, series, PRs, progresión), Body Tracker (medidas, fotos, comparativas) | ⏳ |
+| 2 | Nutrición completa (búsqueda, base personal, favoritos, repetir, Open Food Facts, escáner, texto natural con confirmación, gráficos), Fitness, Gym (rutinas, series, PRs, progresión), Body Tracker (medidas, fotos, comparativas) | ✅ |
 | 3 | Finanzas (presupuestos, suscripciones, huchas), Business VSA Trends, hábitos/rachas, objetivos, calendario, inglés | ⏳ |
 | 4 | Asistente IA sobre tus datos, estadísticas y comparativas de periodos, informes | ⏳ |
 | 5 | PWA instalable + push, endurecimiento de seguridad (2FA, borrado de cuenta, backups), pruebas, preparación Apple Health | ⏳ |

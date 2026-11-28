@@ -20,58 +20,6 @@ import {
 const refresh = () => revalidatePath("/", "layout");
 
 // ---------------------------------------------------------------------------
-// Food (manual quick entry — full search / barcode / natural language: Phase 2)
-// ---------------------------------------------------------------------------
-const foodSchema = z.object({
-  client_id: zClientId,
-  day: zDate.optional(),
-  meal: z.enum(["breakfast", "lunch", "snack", "dinner", "other"]),
-  name: z.string().min(1, "Escribe el alimento").max(160),
-  state: z.enum(["raw", "cooked", "na"]).default("na"),
-  grams: zNum(0.1, 10000, "Entre 0,1 y 10.000 g"),
-  kcal: zNum(0, 10000, "Calorías no válidas"),
-  protein_g: zOptNum(0, 1000),
-  carbs_g: zOptNum(0, 1000),
-  fat_g: zOptNum(0, 1000),
-});
-
-export async function addFoodEntry(_: ActionResult, formData: FormData): Promise<ActionResult> {
-  const parsed = foodSchema.safeParse(formToObject(formData));
-  if (!parsed.success) return zodFail(parsed.error);
-  const v = parsed.data;
-  if ((v.protein_g ?? 0) + (v.carbs_g ?? 0) + (v.fat_g ?? 0) > v.grams + 0.5) {
-    return fail("Los macros suman más que el peso del alimento.", { protein_g: "Revisa los macros" });
-  }
-  try {
-    const { user, supabase, today } = await getActionContext();
-    const { error } = await supabase.from("food_entries").upsert(
-      {
-        user_id: user.id,
-        client_id: v.client_id,
-        eaten_on: v.day ?? today,
-        meal: v.meal,
-        name: v.name,
-        state: v.state,
-        quantity: v.grams,
-        unit: "g",
-        grams: v.grams,
-        kcal: v.kcal,
-        protein_g: v.protein_g ?? 0,
-        carbs_g: v.carbs_g ?? 0,
-        fat_g: v.fat_g ?? 0,
-        source: "manual",
-      },
-      { onConflict: "user_id,client_id", ignoreDuplicates: true },
-    );
-    if (error) throw error;
-    refresh();
-    return ok(`${v.name} añadido · ${Math.round(v.kcal)} kcal`);
-  } catch (e) {
-    return handleError(e);
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Water
 // ---------------------------------------------------------------------------
 const waterSchema = z.object({
