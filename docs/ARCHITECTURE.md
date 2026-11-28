@@ -148,7 +148,20 @@ Todas las tablas personales: `user_id uuid not null default auth.uid()` → `aut
   - **Modelo**: `claude-opus-5-5` con esfuerzo medio y *fallback* automático del lado del servidor: si el modelo rechaza una petición por seguridad, la API la reintenta con un modelo alternativo dentro de la misma llamada; el modelo que respondió queda guardado en cada mensaje.
   - Conversaciones guardadas en `ai_conversations` / `ai_messages` (RLS), con historial y borrado.
 
-## 10. Plan por fases
+## 10. Fase 5 · decisiones
+
+- **PWA**: manifiesto con iconos (incl. *maskable*), modo *standalone* y accesos directos. El *service worker* solo guarda los archivos estáticos versionados y la página `/offline`; **nunca páginas ni respuestas con datos personales**. Sin conexión se muestra un aviso honesto en vez de datos antiguos.
+- **Notificaciones** — alternativas: (a) cron de Vercel (Hobby: 1 vez al día, insuficiente), (b) servicio externo de colas, (c) **pg_cron + pg_net de Supabase** cada 5 min llamando a `/api/cron/reminders` con `CRON_SECRET`. Elegida (c): gratis, dentro de tu propio proyecto y sin terceros.
+  - Web Push estándar (VAPID, cifrado `aes128gcm`); en iPhone requiere iOS 16.4+ y la app añadida a la pantalla de inicio.
+  - `claim_due_reminders()` calcula lo pendiente en la **zona horaria de cada usuario**, omite lo ya hecho (suplemento tomado, hábito marcado, objetivo de agua alcanzado, tarea completada) y registra la entrega **antes** de enviar: dos ejecuciones solapadas nunca avisan dos veces. Los dispositivos caducados (404/410) se eliminan solos.
+  - Recordatorios desde el formulario de cada suplemento o hábito, o personalizados/agua en Ajustes → Notificaciones. Al borrar el elemento se borra su recordatorio (trigger).
+- **2FA (TOTP)**: se exige en tres capas. (1) El login pide el código; (2) el proxy redirige cualquier página/API de una sesión sin código a `/login/mfa`; (3) **la base de datos**: una política RLS restrictiva en todas las tablas personales (y en las fotos) exige sesión `aal2` cuando la cuenta tiene 2FA. Aunque alguien tuviera tu contraseña y saltara la app, no leería nada.
+- **Borrado de cuenta**: confirmación escribiendo ELIMINAR + contraseña (verificada con un cliente aparte). Borra primero las fotos de Storage y después el usuario; todas las tablas caen en cascada. Usa la clave secreta solo en el servidor.
+- **CSP con nonce**: el proxy genera un nonce por petición; solo los scripts marcados por Next.js pueden ejecutarse (`'strict-dynamic'`, sin `'unsafe-inline'` en scripts). Revocados además los privilegios `TRUNCATE/REFERENCES/TRIGGER` que Supabase concede por defecto.
+- **Copias de seguridad**: exportación JSON completa + **restauración idempotente** (`restore_backup`, *security invoker*: RLS y 2FA se aplican, cada fila pasa a ser tuya, lo existente no se toca ni se duplica). Las fotos no van en el archivo. Las copias automáticas del servidor dependen del plan de Supabase (Pro: diarias).
+- **Apple Health** — Safari no puede leer HealthKit y no hay API web. Opción real y sin app nativa: un **Atajo de iOS** automatizado que envía los datos diarios a `/api/ingest/health` con un **token personal** (solo se guarda su hash SHA-256; revocable). Idempotente por día; lo que escribes a mano nunca se sobrescribe; las filas quedan marcadas con origen `apple_health`. Una app nativa con HealthKit sería el siguiente paso si algún día se quiere sincronización continua.
+
+## 11. Plan por fases
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -156,4 +169,4 @@ Todas las tablas personales: `user_id uuid not null default auth.uid()` → `aut
 | 2 | Nutrición completa (búsqueda, base personal, favoritos, repetir, Open Food Facts, escáner, texto natural con confirmación, gráficos), Fitness, Gym (rutinas, series, PRs, progresión), Body Tracker (medidas, fotos, comparativas) | ✅ |
 | 3 | Finanzas (presupuestos, suscripciones, huchas), Business VSA Trends, hábitos/rachas, objetivos, calendario, inglés | ✅ |
 | 4 | Asistente IA sobre tus datos, estadísticas y comparativas de periodos, informes | ✅ |
-| 5 | PWA instalable + push, endurecimiento de seguridad (2FA, borrado de cuenta, backups), pruebas, preparación Apple Health | ⏳ |
+| 5 | PWA instalable + push, endurecimiento de seguridad (2FA, borrado de cuenta, backups), pruebas, preparación Apple Health | ✅ |

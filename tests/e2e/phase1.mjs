@@ -152,7 +152,7 @@ for (const [path, text, shot] of [
   ["/gym", "Push", "05-gym"],
   ["/finance/movements", "Cena", "06-finance"],
   ["/progress", "Revisar campañas Meta", "07-progress"],
-  ["/more", "EN DESARROLLO", "08-more"],
+  ["/more", "Asistente IA", "08-more"],
   ["/settings", "Objetivos", "09-settings"],
 ]) {
   await page.goto(`${BASE}${path}`);

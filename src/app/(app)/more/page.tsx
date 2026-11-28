@@ -12,6 +12,7 @@ export const metadata: Metadata = { title: "Más" };
 
 const AVAILABLE = [
   { href: "/health", label: "Health", desc: "Nutrición, cuerpo, actividad, sueño", icon: HeartPulse },
+  { href: "/health/supplements", label: "Suplementos", desc: "Tomas diarias y recordatorios", icon: Pill },
   { href: "/gym", label: "Gym", desc: "Entrenos, rutinas, récords", icon: Dumbbell },
   { href: "/finance", label: "Finance", desc: "Movimientos, presupuestos, suscripciones, ahorro", icon: Wallet },
   { href: "/progress", label: "Progress", desc: "Tareas, hábitos, objetivos, calendario", icon: TrendingUp },
@@ -20,11 +21,6 @@ const AVAILABLE = [
   { href: "/assistant", label: "Asistente IA", desc: "Pregunta sobre tus propios datos", icon: Bot },
   { href: "/stats", label: "Estadísticas e informes", desc: "Periodos, comparativas, exportar", icon: BarChart3 },
   { href: "/settings", label: "Ajustes", desc: "Perfil, objetivos, dashboard, exportar", icon: Settings },
-];
-
-// Shown as roadmap — intentionally not links until each phase ships.
-const UPCOMING = [
-  { label: "Suplementos y recordatorios", phase: "Fase 5", icon: Pill },
 ];
 
 export default function MorePage() {
@@ -45,21 +41,6 @@ export default function MorePage() {
                 </span>
                 <ChevronRight className="size-4 text-dim" aria-hidden />
               </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-
-      <h2 className="mb-2 mt-6 px-1 text-[13px] font-semibold uppercase tracking-[0.14em] text-silver">En desarrollo</h2>
-      <Card className="p-0">
-        <ul className="divide-y divide-line" aria-label="Módulos en desarrollo">
-          {UPCOMING.map(({ label, phase, icon: Icon }) => (
-            <li key={label} className="flex items-center gap-3 px-4 py-3.5 text-dim">
-              <span className="grid size-9 place-items-center rounded-xl bg-card-hi/50">
-                <Icon className="size-[18px]" aria-hidden />
-              </span>
-              <span className="flex-1 text-[15px]">{label}</span>
-              <span className="rounded-full border border-line px-2.5 py-0.5 text-[11px] font-medium">{phase}</span>
             </li>
           ))}
         </ul>

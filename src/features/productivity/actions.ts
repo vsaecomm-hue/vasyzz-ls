@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { syncEntityReminder } from "@/features/reminders/sync";
 import { z } from "zod";
 import { getActionContext } from "@/features/profile/queries";
 import { authedClient } from "@/lib/auth";
@@ -19,26 +20,31 @@ const habitSchema = z.object({
   name: z.string().trim().min(1, "Nombre obligatorio").max(80),
   frequency: z.enum(["daily", "weekly"]),
   target_count: zNum(1, 100, "Entre 1 y 100").pipe(z.number().int()),
+  remind_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:00)?$/, "Hora no válida").optional(),
 });
 
 export async function saveHabit(_: ActionResult, formData: FormData): Promise<ActionResult> {
   const parsed = habitSchema.safeParse(formToObject(formData));
   if (!parsed.success) return zodFail(parsed.error);
-  const { id: hid, ...v } = parsed.data;
+  const { id: hid, remind_time, ...v } = parsed.data;
   // Checkboxes: dow=1..7 (only for daily habits). None or all = every day.
   const days = formData.getAll("dow").map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 7);
   const days_of_week = v.frequency === "daily" && days.length > 0 && days.length < 7 ? [...new Set(days)].sort() : null;
   try {
     const { user, supabase } = await authedClient();
     const row = { ...v, days_of_week };
+    let habitId = hid;
     if (hid) {
       const { error } = await supabase.from("habits").update(row).eq("id", hid);
       if (error) throw error;
     } else {
       const { count } = await supabase.from("habits").select("id", { count: "exact", head: true });
-      const { error } = await supabase.from("habits").insert({ ...row, user_id: user.id, position: count ?? 0 });
+      const { data, error } = await supabase.from("habits").insert({ ...row, user_id: user.id, position: count ?? 0 }).select("id").single();
       if (error) throw error;
+      habitId = data.id;
     }
+    // Weekly habits are reminded every day at that time until done that day.
+    await syncEntityReminder(supabase, user.id, "habit", habitId!, v.name, remind_time ?? null, days_of_week);
     refresh();
     return ok(hid ? "Hábito actualizado" : "Hábito creado");
   } catch (e) {
@@ -50,7 +56,9 @@ export async function archiveHabit(habitId: string): Promise<ActionResult> {
   if (!id.safeParse(habitId).success) return fail("Solicitud no válida");
   try {
     const { supabase } = await authedClient();
+    const { data: u } = await supabase.auth.getClaims();
     const { error } = await supabase.from("habits").update({ archived: true }).eq("id", habitId);
+    if (!error && u?.claims?.sub) await syncEntityReminder(supabase, u.claims.sub, "habit", habitId, "", null);
     if (error) throw error;
     refresh();
     return ok("Hábito archivado (su historial se conserva)");

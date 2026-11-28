@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Download, LayoutDashboard, LogOut, Shield, Target, User } from "lucide-react";
+import Link from "next/link";
+import { Bell, ChevronRight, HardDriveDownload, LayoutDashboard, LogOut, Shield, Target, User } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardHeader } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";
@@ -47,16 +48,25 @@ export default async function SettingsPage() {
           <WidgetsForm initial={(widgets ?? []).map((w) => ({ key: w.widget_key, visible: w.visible }))} />
         </Card>
 
-        <Card>
-          <CardHeader title="Privacidad y datos" icon={<Shield className="size-3.5" />} />
-          <p className="mb-4 text-sm text-silver">
-            Tus datos solo son accesibles con tu sesión: cada tabla está protegida con Row Level Security en la base de datos.
-          </p>
-          <a href="/api/export" className={buttonClass("secondary", "md", "w-full")} download>
-            <Download className="size-4" aria-hidden />
-            Exportar todos mis datos (JSON)
-          </a>
-          <p className="mt-3 text-xs text-dim">Copias de seguridad automáticas, 2FA y eliminación de cuenta: Fase 5.</p>
+        <Card className="p-0">
+          <ul className="divide-y divide-line">
+            {[
+              { href: "/settings/notifications", label: "Notificaciones y recordatorios", desc: "Avisos en el iPhone, suplementos, hábitos, agua", icon: Bell },
+              { href: "/settings/security", label: "Seguridad", desc: "Verificación en dos pasos, eliminar cuenta", icon: Shield },
+              { href: "/settings/data", label: "Datos y copias", desc: "Copia de seguridad, restaurar, Apple Health", icon: HardDriveDownload },
+            ].map(({ href, label, desc, icon: Icon }) => (
+              <li key={href}>
+                <Link href={href} className="flex items-center gap-3 px-4 py-3.5 hover:bg-card-hi">
+                  <span className="grid size-9 place-items-center rounded-xl bg-card-hi text-silver"><Icon className="size-[18px]" aria-hidden /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-medium">{label}</span>
+                    <span className="block truncate text-xs text-dim">{desc}</span>
+                  </span>
+                  <ChevronRight className="size-4 text-dim" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
         </Card>
 
         <form action={signOut}>

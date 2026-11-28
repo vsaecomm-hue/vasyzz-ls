@@ -228,6 +228,10 @@ const DELETABLE = {
   english_journal: "Entrada eliminada",
   english_vocab: "Palabra eliminada",
   ai_conversations: "Conversación eliminada",
+  supplements: "Suplemento eliminado (y su historial)",
+  reminders: "Recordatorio eliminado",
+  push_subscriptions: "Dispositivo desconectado",
+  ingest_tokens: "Token revocado",
 } as const;
 export type DeletableTable = keyof typeof DELETABLE;
 

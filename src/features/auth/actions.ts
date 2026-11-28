@@ -27,7 +27,13 @@ export async function signIn(_: ActionResult, formData: FormData): Promise<Actio
     // Same message for wrong email or password: avoids account enumeration.
     return fail("Email o contraseña incorrectos.");
   }
-  redirect(safeNext(formData.get("next")));
+  const next = safeNext(formData.get("next"));
+  // Accounts with 2FA: the password only gives an aal1 session; ask for the code.
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.currentLevel === "aal1" && aal.nextLevel === "aal2") {
+    redirect(next === "/" ? "/login/mfa" : `/login/mfa?next=${encodeURIComponent(next)}`);
+  }
+  redirect(next);
 }
 
 const signUpSchema = credentials.extend({

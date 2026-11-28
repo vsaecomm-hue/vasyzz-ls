@@ -44,7 +44,7 @@ export function ProgressTabs() {
 // Habits
 // ---------------------------------------------------------------------------
 export type HabitView = {
-  id: string; name: string; frequency: "daily" | "weekly"; target_count: number; days_of_week: number[] | null;
+  id: string; name: string; frequency: "daily" | "weekly"; target_count: number; days_of_week: number[] | null; remind_time: string | null;
   week: { day: string; label: string; count: number; scheduled: boolean; future: boolean }[];
   todayCount: number; weekTotal: number; current: number; best: number; consistency: number | null; scheduledToday: boolean;
 };
@@ -157,6 +157,7 @@ function HabitForm({ habit, onDone }: { habit?: HabitView; onDone: () => void })
           </div>
         </fieldset>
       )}
+      <Field label="Recordatorio" hint="Opcional. Te aviso a esa hora si aún no lo has hecho ese día." error={e.remind_time}><Input name="remind_time" type="time" defaultValue={habit?.remind_time?.slice(0, 5) ?? ""} /></Field>
       <Button type="submit" pending={pending}>{habit ? "Guardar hábito" : "Crear hábito"}</Button>
       {habit && (
         <Button type="button" variant="ghost" pending={archiving} onClick={() => start(async () => {

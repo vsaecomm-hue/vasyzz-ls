@@ -9,7 +9,7 @@ const TABLES = [
   "foods", "food_entries", "saved_meals", "saved_meal_items",
   "activity_days", "cardio_sessions", "body_weights", "body_measurements", "progress_photos",
   "sleep_logs", "water_logs", "supplements", "supplement_logs",
-  "routines", "routine_exercises", "workouts", "workout_sets",
+  "routines", "routine_exercises", "workouts", "workout_exercises", "workout_sets",
   "finance_categories", "subscriptions", "transactions", "savings_goals", "savings_movements",
   "biz_suppliers", "biz_products", "biz_orders", "biz_order_items", "biz_campaigns", "biz_ad_spend", "biz_expenses",
   "goals", "tasks", "events", "habits", "habit_logs",

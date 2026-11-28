@@ -427,6 +427,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"ingest_tokens": {
+                  Row: {
+                    "created_at": string,"id": string,"last_used_at": string | null,"name": string,"prefix": string,"token_hash": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"last_used_at"?: string | null,"name": string,"prefix": string,"token_hash": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"last_used_at"?: string | null,"name"?: string,"prefix"?: string,"token_hash"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"integrations": {
                   Row: {
                     "created_at": string,"last_sync_at": string | null,"provider": string,"settings": NonNullable<Json>,"status": string,"updated_at": string,"user_id": string
@@ -469,6 +483,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"device": string | null,"endpoint": string,"id": string,"last_used_at": string | null,"p256dh": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"device"?: string | null,"endpoint": string,"id"?: string,"last_used_at"?: string | null,"p256dh": string,"user_id"?: string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"device"?: string | null,"endpoint"?: string,"id"?: string,"last_used_at"?: string | null,"p256dh"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"reference_foods": {
                   Row: {
                     "aliases": (string)[],"carbs_100": number,"fat_100": number,"id": string,"kcal_100": number,"name": string,"protein_100": number,"source": string,"state": Database["public"]['Enums']["food_state"],"unit_grams": number | null,"unit_label": string | null
@@ -482,6 +510,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"reminder_deliveries": {
+                  Row: {
+                    "fire_key": string,"reminder_id": string,"sent_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "fire_key": string,"reminder_id": string,"sent_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "fire_key"?: string,"reminder_id"?: string,"sent_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reminder_deliveries_reminder_id_fkey"
+      columns: ["reminder_id"]
+isOneToOne: false
+      referencedRelation: "reminders"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"reminders": {
                   Row: {
@@ -957,6 +1005,11 @@ isOneToOne: false
 "charge_subscription":
 { Args: { "p_client_id": string,"p_day": string,"p_subscription_id": string }; Returns: boolean
                            },
+"claim_due_reminders":
+{ Args: { "p_now"?: string }; Returns: {
+              "body": string,"reminder_id": string,"title": string,"url": string,"user_id": string
+            }[]
+                           },
 "copy_meal":
 { Args: { "p_client_id": string,"p_from_day": string,"p_from_meal": Database["public"]['Enums']["meal_type"],"p_to_day": string,"p_to_meal": Database["public"]['Enums']["meal_type"] }; Returns: number
                            },
@@ -972,11 +1025,17 @@ isOneToOne: false
 "goal_progress":
 { Args: { "g": Omit<Database["public"]['Tables']["goals"]['Row'], Database["public"]['Tables']["goals"]['ComputedFields']> }; Returns: number
                            },
+"ingest_health":
+{ Args: { "p_payload": Json,"p_token": string }; Returns: Json
+                           },
 "log_saved_meal":
 { Args: { "p_client_id": string,"p_day": string,"p_meal": Database["public"]['Enums']["meal_type"],"p_saved_meal_id": string }; Returns: number
                            },
 "norm_text":
 { Args: { "t": string }; Returns: string
+                           },
+"restore_backup":
+{ Args: { "p_data": Json }; Returns: Json
                            },
 "save_meal_from_day":
 { Args: { "p_day": string,"p_meal": Database["public"]['Enums']["meal_type"],"p_name": string }; Returns: string

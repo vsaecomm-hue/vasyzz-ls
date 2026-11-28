@@ -241,19 +241,26 @@ export function buildAssistantTools(supabase: ServerClient, today: string): AITo
   add({
     name: "descanso_y_actividad",
     label: "Revisando sueño y actividad",
-    description: "Noches de sueño (duración, calidad, horas), agua por día, pasos/actividad diaria y sesiones de cardio en un rango (máx. 92 días).",
+    description: "Noches de sueño (duración, calidad, horas), agua por día, pasos/actividad diaria, sesiones de cardio y tomas de suplementos en un rango (máx. 92 días).",
     inputSchema: rangeSchema,
     parse: range.refine((r) => (Date.parse(r.hasta) - Date.parse(r.desde)) / 86_400_000 <= 92, "Máximo 92 días"),
     run: async ({ desde, hasta }) => {
-      const [s, w, a, c] = await Promise.all([
+      const [s, w, a, c, sp, sl] = await Promise.all([
         supabase.from("sleep_logs").select("night_of, duration_min, quality, bed_at, wake_at").gte("night_of", desde).lte("night_of", hasta).order("night_of"),
         supabase.from("water_logs").select("day, amount_ml").gte("day", desde).lte("day", hasta),
         supabase.from("activity_days").select("day, steps, distance_km, active_kcal, active_minutes").gte("day", desde).lte("day", hasta).order("day"),
         supabase.from("cardio_sessions").select("day, kind, duration_min, distance_km, kcal, avg_hr, max_hr").gte("day", desde).lte("day", hasta).order("day"),
+        supabase.from("supplements").select("id, name, default_amount, unit, active"),
+        supabase.from("supplement_logs").select("supplement_id, day, amount, unit").gte("day", desde).lte("day", hasta).order("day"),
       ]);
       const water = new Map<string, number>();
       for (const x of w.data ?? []) water.set(x.day, (water.get(x.day) ?? 0) + x.amount_ml);
-      return { sueno: s.data ?? [], agua_ml_por_dia: Object.fromEntries(water), actividad: a.data ?? [], cardio: c.data ?? [] };
+      const supName = new Map((sp.data ?? []).map((x) => [x.id, x.name]));
+      return {
+        sueno: s.data ?? [], agua_ml_por_dia: Object.fromEntries(water), actividad: a.data ?? [], cardio: c.data ?? [],
+        suplementos_activos: (sp.data ?? []).filter((x) => x.active).map((x) => ({ nombre: x.name, dosis: Number(x.default_amount), unidad: x.unit })),
+        tomas_suplementos: (sl.data ?? []).map((l) => ({ dia: l.day, suplemento: supName.get(l.supplement_id), cantidad: Number(l.amount), unidad: l.unit })),
+      };
     },
   });
 

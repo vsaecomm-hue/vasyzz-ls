@@ -169,6 +169,141 @@ do $$ begin
   assert not found, 'B cannot delete A conversation';
 end $$;
 
+-- ---- Phase 5: 2FA enforced in the database ----
+reset role;
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+values ('dddddddd-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'test', 'totp', 'verified', now(), now(), 'x');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","aal":"aal1"}', true);
+do $$ begin
+  assert (select count(*) from public.food_entries) = 0, 'aal1 session of a 2FA account reads nothing';
+  assert (select count(*) from public.profiles) = 0, 'aal1 cannot read profile';
+  begin
+    insert into public.water_logs (day, amount_ml) values ('2026-11-28', 250);
+    raise exception 'aal1 wrote with 2FA enabled';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","aal":"aal2"}', true);
+do $$ begin
+  assert (select count(*) from public.food_entries) > 0, 'aal2 session reads own data';
+end $$;
+-- B has no factor: aal1 is enough.
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated","aal":"aal1"}', true);
+do $$ begin
+  assert (select count(*) from public.profiles) = 1, 'user without 2FA works with aal1';
+end $$;
+reset role;
+delete from auth.mfa_factors where id = 'dddddddd-0000-0000-0000-000000000001';
+
+-- ---- Phase 5: reminders are claimed once, skip what is already done, server-only ----
+reset role;
+update public.profiles set timezone = 'UTC' where user_id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222');
+insert into public.push_subscriptions (user_id, endpoint, p256dh, auth)
+values ('11111111-1111-1111-1111-111111111111', 'https://push.example/a', repeat('a', 87), repeat('b', 22));
+insert into public.supplements (id, user_id, name, default_amount, unit) values
+  ('eeeeeeee-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Creatina', 5, 'g'),
+  ('eeeeeeee-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Vitamina D', 1, 'caps');
+insert into public.reminders (user_id, entity_type, entity_id, title, remind_time) values
+  ('11111111-1111-1111-1111-111111111111', 'supplement', 'eeeeeeee-0000-0000-0000-000000000001', 'Creatina', '10:00'),
+  ('11111111-1111-1111-1111-111111111111', 'supplement', 'eeeeeeee-0000-0000-0000-000000000002', 'Vitamina D', '10:00'),
+  ('11111111-1111-1111-1111-111111111111', 'custom', null, 'Estirar', '10:00'),
+  ('11111111-1111-1111-1111-111111111111', 'custom', null, 'Más tarde', '18:00'),
+  ('22222222-2222-2222-2222-222222222222', 'custom', null, 'Sin dispositivo', '10:00');
+insert into public.supplement_logs (user_id, supplement_id, day, amount, unit)
+values ('11111111-1111-1111-1111-111111111111', 'eeeeeeee-0000-0000-0000-000000000002', '2026-11-28', 1, 'caps');
+do $$
+declare n int;
+begin
+  select count(*) into n from public.claim_due_reminders('2026-11-28 10:05:00+00');
+  assert n = 2, format('due now: Creatina + Estirar (Vitamina D taken, 18:00 not due, B has no device), got %s', n);
+  assert (select body from public.claim_due_reminders('2026-11-28 10:06:00+00') limit 1) is null, 'second run claims nothing';
+  select count(*) into n from public.claim_due_reminders('2026-11-29 10:05:00+00');
+  assert n = 3, format('next day all three fire again, got %s', n);
+  select count(*) into n from public.claim_due_reminders('2026-11-29 11:00:00+00');
+  assert n = 0, 'outside the 30 min window nothing fires';
+end $$;
+delete from public.supplements where id = 'eeeeeeee-0000-0000-0000-000000000001';
+do $$ begin
+  assert not exists (select 1 from public.reminders where entity_id = 'eeeeeeee-0000-0000-0000-000000000001'), 'deleting supplement deletes its reminder';
+end $$;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
+do $$ begin
+  begin
+    perform public.claim_due_reminders(now());
+    raise exception 'user could call claim_due_reminders';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.ingest_health('vls_xxxxxxxxxxxxxxxxxxxxxxxx', '{"days":[]}');
+    raise exception 'user could call ingest_health';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.reminder_deliveries (reminder_id, user_id, fire_key) select id, user_id, 'x' from public.reminders limit 1;
+    raise exception 'user wrote deliveries';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- ---- Phase 5: Apple Health ingest ----
+reset role;
+insert into public.ingest_tokens (user_id, name, token_hash, prefix)
+values ('11111111-1111-1111-1111-111111111111', 'iPhone', sha256(convert_to('vls_test_token_aaaaaaaaaaaaaaaa', 'UTF8')), 'vls_test_t');
+insert into public.body_weights (user_id, measured_on, weight_kg, source) values ('11111111-1111-1111-1111-111111111111', '2026-11-20', 81, 'manual');
+set local role service_role;
+do $$
+declare r jsonb;
+begin
+  r := public.ingest_health('vls_test_token_aaaaaaaaaaaaaaaa',
+    '{"days":[{"date":"2026-11-27","steps":"8423","active_kcal":512.4,"distance_km":6.12,"weight_kg":80.35,"sleep_minutes":432},{"date":"2026-11-20","weight_kg":79}]}');
+  assert (r ->> 'days')::int = 1 and (r ->> 'weights')::int = 2 and (r ->> 'sleep')::int = 1, 'ingest summary ' || r::text;
+  r := public.ingest_health('vls_test_token_aaaaaaaaaaaaaaaa', '{"days":[{"date":"2026-11-27","steps":9000}]}');
+  begin
+    perform public.ingest_health('vls_wrong_token_aaaaaaaaaaaaaaa', '{"days":[]}');
+    raise exception 'wrong token accepted';
+  exception when invalid_authorization_specification then null;
+  end;
+end $$;
+reset role;
+do $$ begin
+  assert (select steps from public.activity_days where user_id = '11111111-1111-1111-1111-111111111111' and day = '2026-11-27') = 9000, 'resend updates, no duplicate';
+  assert (select active_kcal from public.activity_days where user_id = '11111111-1111-1111-1111-111111111111' and day = '2026-11-27') = 512, 'fields not sent are kept';
+  assert (select count(*) from public.activity_days where user_id = '11111111-1111-1111-1111-111111111111' and day = '2026-11-27') = 1, 'one row per day';
+  assert (select weight_kg from public.body_weights where user_id = '11111111-1111-1111-1111-111111111111' and measured_on = '2026-11-20') = 81, 'manual weight never overwritten';
+  assert (select weight_kg from public.body_weights where user_id = '11111111-1111-1111-1111-111111111111' and measured_on = '2026-11-27') = 80.4, 'manual weight of that day kept';
+  assert (select source::text || duration_min from public.sleep_logs where user_id = '11111111-1111-1111-1111-111111111111' and night_of = '2026-11-27') = 'apple_health432', 'sleep stored with source';
+  assert (select last_used_at from public.ingest_tokens where prefix = 'vls_test_t') is not null, 'token use recorded';
+end $$;
+
+-- ---- Phase 5: restore is idempotent, re-owns rows, respects RLS ----
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
+do $$
+declare r jsonb; n int;
+begin
+  r := public.restore_backup(jsonb_build_object('app', 'VASYZZ LS', 'data', jsonb_build_object(
+    'water_logs', jsonb_build_array(jsonb_build_object('id', 'ffffffff-0000-0000-0000-000000000001', 'user_id', '11111111-1111-1111-1111-111111111111', 'day', '2026-11-01', 'amount_ml', 500)),
+    'user_targets', jsonb_build_array(jsonb_build_object('user_id', '11111111-1111-1111-1111-111111111111', 'kcal', 2345)),
+    'habits', jsonb_build_array(jsonb_build_object('id', 'ffffffff-0000-0000-0000-000000000002', 'name', 'Leer', 'frequency', 'daily', 'target_count', 1)),
+    'habit_logs', jsonb_build_array(jsonb_build_object('habit_id', 'ffffffff-0000-0000-0000-000000000002', 'day', '2026-11-01', 'count', 1)))));
+  assert (r -> 'water_logs' ->> 'restored')::int = 1, 'restored ' || r::text;
+  assert (select user_id from public.water_logs where id = 'ffffffff-0000-0000-0000-000000000001') = '22222222-2222-2222-2222-222222222222', 'row re-owned by caller';
+  assert (select kcal from public.user_targets) = 2345, 'targets restored onto the caller';
+  r := public.restore_backup(jsonb_build_object('app', 'VASYZZ LS', 'data', jsonb_build_object(
+    'water_logs', jsonb_build_array(jsonb_build_object('id', 'ffffffff-0000-0000-0000-000000000001', 'day', '2026-11-01', 'amount_ml', 500)),
+    'habit_logs', jsonb_build_array(jsonb_build_object('habit_id', 'ffffffff-0000-0000-0000-000000000002', 'day', '2026-11-01', 'count', 1)))));
+  assert (r -> 'water_logs' ->> 'restored')::int = 0 and (r -> 'habit_logs' ->> 'restored')::int = 0, 'second restore adds nothing';
+  select count(*) into n from public.habit_logs where habit_id = 'ffffffff-0000-0000-0000-000000000002';
+  assert n = 1, 'no duplicate habit logs';
+  begin
+    perform public.restore_backup('{"app":"otra","data":{}}');
+    raise exception 'foreign file accepted';
+  exception when invalid_parameter_value then null;
+  end;
+end $$;
+
 -- ---- anon sees nothing ----
 reset role;
 set local role anon;

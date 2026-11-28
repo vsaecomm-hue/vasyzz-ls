@@ -10,6 +10,7 @@ const TABS = [
   { href: "/health/stats", label: "Gráficos" },
   { href: "/health/body", label: "Cuerpo" },
   { href: "/health/activity", label: "Actividad" },
+  { href: "/health/supplements", label: "Suplementos" },
 ];
 
 export function HealthTabs() {

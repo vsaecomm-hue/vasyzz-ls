@@ -8,6 +8,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const next = typeof sp.next === "string" ? sp.next : "/";
   const error = typeof sp.error === "string" ? sp.error : undefined;
   const confirmed = sp.confirmed === "1";
+  const deleted = sp.deleted === "1";
 
   return (
     <main
@@ -29,6 +30,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       {confirmed && (
         <p role="status" className="mb-4 rounded-xl border border-good/30 bg-good/10 px-4 py-3 text-sm text-good">
           Email confirmado. Ya puedes iniciar sesión.
+        </p>
+      )}
+      {deleted && (
+        <p role="status" className="mb-4 rounded-xl border border-line-hi bg-card px-4 py-3 text-sm text-silver">
+          Tu cuenta y todos tus datos se han eliminado.
         </p>
       )}
       <AuthForm next={next} />
