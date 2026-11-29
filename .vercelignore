@@ -1,0 +1,10 @@
+.env*.local
+.env
+*.tar.gz
+*.log.jsonl
+screenshots
+tests
+supabase/.temp
+supabase/.branches
+.next
+node_modules
