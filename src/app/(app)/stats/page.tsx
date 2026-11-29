@@ -17,11 +17,11 @@ export const metadata: Metadata = { title: "Estadísticas" };
 const KINDS = [{ k: "week", l: "Semana" }, { k: "month", l: "Mes" }, { k: "year", l: "Año" }, { k: "custom", l: "Fechas" }] as const;
 
 export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
-  const { supabase, today, currency } = await getUserContext();
+  const { supabase, today, currency, showBusiness } = await getUserContext();
   const sp = await searchParams;
   const period = resolvePeriod(sp, today);
   const { now, before, prev } = await getComparison(supabase, period, today);
-  const sections = buildSections(now, before);
+  const sections = buildSections(now, before, { business: showBusiness });
   const offset = Math.max(0, Number.parseInt(String(sp.o ?? "0"), 10) || 0);
   const qs = `from=${period.from}&to=${period.to}`;
   const elapsed = elapsedDays(period, today);

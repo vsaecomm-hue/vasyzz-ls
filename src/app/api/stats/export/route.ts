@@ -16,14 +16,14 @@ export async function GET(request: NextRequest) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const supabase = await createClient();
-  const { data: profile } = await supabase.from("profiles").select("timezone").eq("user_id", user.id).maybeSingle();
+  const { data: profile } = await supabase.from("profiles").select("timezone, show_business").eq("user_id", user.id).maybeSingle();
   const today = todayISO(profile?.timezone ?? DEFAULT_TZ);
   const sp = Object.fromEntries(request.nextUrl.searchParams.entries());
   const period = resolvePeriod({ ...sp, p: "custom" }, today);
   try {
     const { now, before, prev } = await getComparison(supabase, period, today);
     const rows = [["seccion", "metrica", `valor ${period.from}..${period.to}`, `valor ${prev.from}..${prev.to}`, "nota"]];
-    for (const s of buildSections(now, before)) for (const r of s.rows) rows.push([s.title, r.label, r.now === null ? "" : String(r.now), r.prev === null ? "" : String(r.prev), r.note ?? ""]);
+    for (const s of buildSections(now, before, { business: profile?.show_business ?? false })) for (const r of s.rows) rows.push([s.title, r.label, r.now === null ? "" : String(r.now), r.prev === null ? "" : String(r.prev), r.note ?? ""]);
     const csv = "﻿" + rows.map((r) => r.map(csvCell).join(";")).join("\r\n");
     return new NextResponse(csv, {
       headers: {

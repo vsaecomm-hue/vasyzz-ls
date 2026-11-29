@@ -31,6 +31,14 @@ await page.waitForURL(`${BASE}/`);
 const uid = sql(`select id from auth.users where email='${email}'`);
 const q = (s) => sql(s.replaceAll(":uid", `'${uid}'`));
 
+console.log("Module is opt-in");
+await page.goto(`${BASE}/business`);
+await page.waitForURL(/\/settings/);
+check(true, "new account: /business is hidden and sends you to Settings");
+await page.getByRole("switch", { name: /Módulo de negocio/ }).click();
+await page.getByRole("status").filter({ hasText: "Módulo de negocio activado" }).first().waitFor({ timeout: 15000 });
+check(q(`select show_business from profiles where user_id=:uid`) === "t", "enabled from Settings → Módulos");
+
 console.log("Supplier + product");
 await ready("/business/products");
 await page.getByRole("button", { name: "Proveedor" }).click();

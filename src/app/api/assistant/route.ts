@@ -67,15 +67,16 @@ export async function POST(request: NextRequest) {
       .in("role", ["user", "assistant"])
       .order("created_at", { ascending: false })
       .limit(HISTORY_LIMIT),
-    supabase.from("profiles").select("display_name, timezone, currency").eq("user_id", user.id).maybeSingle(),
+    supabase.from("profiles").select("display_name, timezone, currency, show_business").eq("user_id", user.id).maybeSingle(),
   ]);
   const history = toHistory((rows ?? []).reverse() as ChatMessage[]);
 
   const timezone = profile?.timezone ?? DEFAULT_TZ;
   const today = todayISO(timezone);
   const weekday = new Intl.DateTimeFormat("es-ES", { weekday: "long", timeZone: "UTC" }).format(new Date(`${today}T12:00:00Z`));
-  const context = assistantContext({ today, weekday, timezone, currency: profile?.currency ?? "EUR", name: profile?.display_name ?? null });
-  const tools = buildAssistantTools(supabase, today);
+  const business = profile?.show_business ?? false;
+  const context = assistantContext({ today, weekday, timezone, currency: profile?.currency ?? "EUR", name: profile?.display_name ?? null, business });
+  const tools = buildAssistantTools(supabase, today, { business });
 
   const encoder = new TextEncoder();
   const convId = conversationId;

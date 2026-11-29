@@ -457,14 +457,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "birth_date": string | null,"created_at": string,"currency": string,"display_name": string | null,"height_cm": number | null,"locale": string,"sex": string | null,"timezone": string,"unit_system": Database["public"]['Enums']["unit_system"],"updated_at": string,"user_id": string
+                    "birth_date": string | null,"created_at": string,"currency": string,"display_name": string | null,"height_cm": number | null,"locale": string,"sex": string | null,"show_business": boolean,"timezone": string,"unit_system": Database["public"]['Enums']["unit_system"],"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "birth_date"?: string | null,"created_at"?: string,"currency"?: string,"display_name"?: string | null,"height_cm"?: number | null,"locale"?: string,"sex"?: string | null,"timezone"?: string,"unit_system"?: Database["public"]['Enums']["unit_system"],"updated_at"?: string,"user_id": string
+                    "birth_date"?: string | null,"created_at"?: string,"currency"?: string,"display_name"?: string | null,"height_cm"?: number | null,"locale"?: string,"sex"?: string | null,"show_business"?: boolean,"timezone"?: string,"unit_system"?: Database["public"]['Enums']["unit_system"],"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "birth_date"?: string | null,"created_at"?: string,"currency"?: string,"display_name"?: string | null,"height_cm"?: number | null,"locale"?: string,"sex"?: string | null,"timezone"?: string,"unit_system"?: Database["public"]['Enums']["unit_system"],"updated_at"?: string,"user_id"?: string
+                    "birth_date"?: string | null,"created_at"?: string,"currency"?: string,"display_name"?: string | null,"height_cm"?: number | null,"locale"?: string,"sex"?: string | null,"show_business"?: boolean,"timezone"?: string,"unit_system"?: Database["public"]['Enums']["unit_system"],"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     

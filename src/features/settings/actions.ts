@@ -98,3 +98,15 @@ export async function updateWidgets(widgets: { key: string; visible: boolean }[]
     return handleError(e);
   }
 }
+
+export async function setBusinessModule(enabled: boolean): Promise<ActionResult> {
+  try {
+    const { user, supabase } = await authedClient();
+    const { error } = await supabase.from("profiles").update({ show_business: Boolean(enabled) }).eq("user_id", user.id);
+    if (error) throw error;
+    revalidatePath("/", "layout");
+    return ok(enabled ? "Módulo de negocio activado" : "Módulo de negocio oculto");
+  } catch (e) {
+    return handleError(e);
+  }
+}

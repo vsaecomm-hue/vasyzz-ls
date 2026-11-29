@@ -32,7 +32,9 @@ export async function globalSearch(query: string): Promise<SearchHit[]> {
   const q = z.string().trim().min(2).max(60).safeParse(query);
   if (!q.success) return [];
   const term = q.data;
-  const { supabase } = await authedClient();
+  const { user, supabase } = await authedClient();
+  const { data: prof } = await supabase.from("profiles").select("show_business").eq("user_id", user.id).maybeSingle();
+  const business = prof?.show_business ?? false;
   // Escape LIKE wildcards so user input is matched literally.
   const like = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
@@ -42,12 +44,15 @@ export async function globalSearch(query: string): Promise<SearchHit[]> {
     supabase.from("transactions").select("id, description, amount, kind, occurred_on").ilike("description", like).order("occurred_on", { ascending: false }).limit(5),
     supabase.from("workouts").select("id, name, performed_on").ilike("name", like).order("performed_on", { ascending: false }).limit(5),
     supabase.from("english_vocab").select("id, term, meaning").ilike("term", like).limit(5),
-    supabase.from("biz_orders").select("id, order_number, ordered_on, revenue").ilike("order_number", like).order("ordered_on", { ascending: false }).limit(5),
+    business
+      ? supabase.from("biz_orders").select("id, order_number, ordered_on, revenue").ilike("order_number", like).order("ordered_on", { ascending: false }).limit(5)
+      : Promise.resolve({ data: [] as { id: string; order_number: string | null; ordered_on: string; revenue: number }[] }),
   ]);
 
   const hits: SearchHit[] = [];
   const nq = norm(term);
   for (const n of NAV) {
+    if (!business && n.href === "/business") continue;
     if (norm(n.title).includes(nq) || n.keywords.includes(nq)) hits.push({ id: n.href, group: "Secciones", title: n.title, href: n.href });
   }
   for (const t of tasks.data ?? [])

@@ -7,7 +7,7 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { useActionForm } from "@/hooks/use-action-form";
 import { cn } from "@/lib/cn";
-import { updateProfile, updateTargets, updateWidgets } from "./actions";
+import { setBusinessModule, updateProfile, updateTargets, updateWidgets } from "./actions";
 
 type Profile = {
   display_name: string | null; height_cm: number | null; birth_date: string | null;
@@ -149,6 +149,41 @@ export function WidgetsForm({ initial }: { initial: { key: string; visible: bool
       >
         Guardar dashboard
       </Button>
+    </div>
+  );
+}
+
+/** Opt-in modules (currently only the VSA Trends business module). */
+export function ModulesForm({ business }: { business: boolean }) {
+  const [on, setOn] = useState(business);
+  const [pending, start] = useTransition();
+  const toast = useToast();
+  return (
+    <div className="flex items-center gap-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-medium">Negocio · VSA Trends</p>
+        <p className="text-xs text-dim">Pedidos, publicidad Meta/TikTok y rentabilidad. Si no tienes negocio, déjalo oculto.</p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={`Módulo de negocio: ${on ? "visible" : "oculto"}`}
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            const next = !on;
+            setOn(next);
+            const r = await setBusinessModule(next);
+            if (r) toast(r.ok ? "success" : "error", r.message);
+            if (r && !r.ok) setOn(!next);
+          })
+        }
+        className="relative inline-flex h-11 w-14 shrink-0 items-center justify-center"
+      >
+        <span className={cn("h-7 w-12 rounded-full transition-colors", on ? "bg-good" : "bg-line-hi")} />
+        <span className={cn("absolute size-6 rounded-full bg-white shadow transition-transform", on ? "translate-x-2.5" : "-translate-x-2.5")} />
+      </button>
     </div>
   );
 }

@@ -26,7 +26,7 @@ const rangeSchema = {
 };
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
-export function buildAssistantTools(supabase: ServerClient, today: string): AITool[] {
+export function buildAssistantTools(supabase: ServerClient, today: string, opts: { business?: boolean } = {}): AITool[] {
   const tools: AITool<never>[] = [];
   const add = <I,>(t: AITool<I>) => tools.push(t as unknown as AITool<never>);
 
@@ -264,5 +264,6 @@ export function buildAssistantTools(supabase: ServerClient, today: string): AITo
     },
   });
 
-  return tools as unknown as AITool[];
+  const enabled = opts.business === false ? tools.filter((t) => t.name !== "negocio") : tools;
+  return enabled as unknown as AITool[];
 }

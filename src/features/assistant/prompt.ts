@@ -20,10 +20,11 @@ Salud: puedes comentar tendencias y dar recomendaciones generales de hábitos, p
 
 Formato: respuestas breves y escaneables para la pantalla de un iPhone. Usa listas cortas y **negritas** para las cifras clave. Unidades y formato español: coma decimal, € después del número, kg, kcal, g, ml. Nada de tablas anchas.`;
 
-export function assistantContext(opts: { today: string; weekday: string; timezone: string; currency: string; name: string | null }): string {
+export function assistantContext(opts: { today: string; weekday: string; timezone: string; currency: string; name: string | null; business?: boolean }): string {
   return [
     `Hoy es ${opts.weekday} ${opts.today} (zona horaria ${opts.timezone}).`,
     `Moneda del usuario: ${opts.currency}.`,
     opts.name ? `El usuario se llama ${opts.name}.` : "",
+    opts.business === false ? "Este usuario no usa el módulo de negocio (VSA Trends): no hables de él ni de sus datos." : "",
   ].filter(Boolean).join("\n");
 }

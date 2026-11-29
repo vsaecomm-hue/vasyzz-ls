@@ -11,11 +11,11 @@ import { formatLongDate } from "@/lib/dates";
 export const metadata: Metadata = { title: "Informe" };
 
 export default async function ReportPage({ searchParams }: PageProps<"/stats/report">) {
-  const { supabase, today, currency, profile } = await getUserContext();
+  const { supabase, today, currency, profile, showBusiness } = await getUserContext();
   const sp = await searchParams;
   const period = resolvePeriod({ ...sp, p: "custom" }, today);
   const { now, before, prev } = await getComparison(supabase, period, today);
-  const sections = buildSections(now, before);
+  const sections = buildSections(now, before, { business: showBusiness });
   const withData = sections.filter((s) => !s.empty);
 
   return (
@@ -41,7 +41,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/stats/rep
             {now.training.workouts > 0 && <li>Entrenamiento: {now.training.workouts} sesiones, {now.training.work_sets} series efectivas y {formatMetric(now.training.volume_kg, "kg")} de volumen.</li>}
             {now.weight.weigh_ins > 0 && <li>Peso: de {formatMetric(now.weight.first_kg, "kg")} a {formatMetric(now.weight.last_kg, "kg")} ({now.weight.weigh_ins} pesajes).</li>}
             {(now.finance.income > 0 || now.finance.expense > 0) && <li>Finanzas: {formatMetric(now.finance.income, "money", currency)} de ingresos y {formatMetric(now.finance.expense, "money", currency)} de gastos; {formatMetric(now.finance.savings_net, "money", currency)} a huchas.</li>}
-            {now.business.orders > 0 && <li>VSA Trends: {now.business.orders} pedidos, {formatMetric(now.business.net_revenue, "money", currency)} de facturación neta y {formatMetric(now.business.net_profit, "money", currency)} de beneficio neto.</li>}
+            {showBusiness && now.business.orders > 0 && <li>VSA Trends: {now.business.orders} pedidos, {formatMetric(now.business.net_revenue, "money", currency)} de facturación neta y {formatMetric(now.business.net_profit, "money", currency)} de beneficio neto.</li>}
             {now.english.minutes > 0 && <li>Inglés: {formatMetric(now.english.minutes, "min")} en {now.english.days} días.</li>}
           </ul>
         )}

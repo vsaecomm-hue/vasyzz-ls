@@ -7,6 +7,7 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { signOut } from "@/features/auth/actions";
+import { getUserContext } from "@/features/profile/queries";
 
 export const metadata: Metadata = { title: "Más" };
 
@@ -23,13 +24,15 @@ const AVAILABLE = [
   { href: "/settings", label: "Ajustes", desc: "Perfil, objetivos, dashboard, exportar", icon: Settings },
 ];
 
-export default function MorePage() {
+export default async function MorePage() {
+  const { showBusiness } = await getUserContext();
+  const items = AVAILABLE.filter((i) => i.href !== "/business" || showBusiness);
   return (
     <>
       <PageHeader eyebrow="VASYZZ LS" title="Más" />
       <Card className="p-0">
         <ul className="divide-y divide-line">
-          {AVAILABLE.map(({ href, label, desc, icon: Icon }) => (
+          {items.map(({ href, label, desc, icon: Icon }) => (
             <li key={href}>
               <Link href={href} className="flex items-center gap-3 px-4 py-3.5 hover:bg-card-hi">
                 <span className="grid size-9 place-items-center rounded-xl bg-card-hi text-silver">

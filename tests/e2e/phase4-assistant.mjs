@@ -91,7 +91,7 @@ const r1 = reqs.at(-2).body, r2 = reqs.at(-1).body;
 check(reqs.at(-1).headers["anthropic-beta"]?.includes("server-side-fallback-2026-07-01"), "fallback beta header sent");
 check(r1.model === "claude-opus-5-5" && r1.output_config?.effort === "medium" && !r1.thinking, "model claude-opus-5-5, effort medium, adaptive default");
 check(r1.system[0].cache_control?.type === "ephemeral" && r1.system[1].text.includes("Hoy es"), "cached instructions + volatile context");
-check(r1.tools.length === 10 && r1.tools.every((x) => x.eager_input_streaming === true), "10 read-only tools with eager input streaming");
+check(r1.tools.length === 9 && !r1.tools.some((x) => x.name === "negocio") && r1.tools.every((x) => x.eager_input_streaming === true), "9 read-only tools (business tool off for this account), eager input streaming");
 const toolResult = JSON.stringify(r2.messages.at(-1).content);
 check(toolResult.includes("523") && !toolResult.includes("9999") && !toolResult.includes("ComidaSecretaDeOtro"), "tool result has own data only (RLS)");
 check(!JSON.stringify(reqs).includes(uid), "user id never sent to the provider");

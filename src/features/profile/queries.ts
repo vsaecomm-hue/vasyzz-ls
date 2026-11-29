@@ -11,7 +11,7 @@ export const getUserContext = cache(async () => {
   const supabase = await createClient();
   const { data: profile } = await supabase
     .from("profiles")
-    .select("display_name, timezone, currency, height_cm, birth_date, sex, unit_system, locale")
+    .select("display_name, timezone, currency, height_cm, birth_date, sex, unit_system, locale, show_business")
     .eq("user_id", user.id)
     .maybeSingle();
   if (!profile) {
@@ -32,6 +32,8 @@ export const getUserContext = cache(async () => {
     tz,
     currency: profile?.currency ?? "EUR",
     today: todayISO(tz),
+    /** VSA Trends module is opt-in per user (Ajustes → Módulos). */
+    showBusiness: profile?.show_business ?? false,
   };
 });
 

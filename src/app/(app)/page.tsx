@@ -32,7 +32,7 @@ export default async function OverviewPage() {
   const { overview: o, ctx } = await getOverview();
   const name = o.profile?.display_name;
   const props: WidgetProps = { o, today: ctx.today, currency: ctx.currency };
-  const visible = o.widgets.filter((w) => w.visible && w.key in WIDGETS);
+  const visible = o.widgets.filter((w) => w.visible && w.key in WIDGETS && (w.key !== "business" || ctx.showBusiness));
   const hasTargets = Object.values(o.targets ?? {}).some((v) => v !== null);
 
   return (

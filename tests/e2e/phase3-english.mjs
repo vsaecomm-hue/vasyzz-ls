@@ -104,7 +104,7 @@ check(t.includes("My first entry") && t.includes("10 palabras"), "journal entry 
 
 console.log("Integration");
 await ready("/more");
-check((await text()).includes("English Tracker") && (await text()).includes("Business · VSA Trends"), "More menu lists Business and English as available");
+check((await text()).includes("English Tracker") && !(await text()).includes("Business · VSA Trends"), "More menu lists English; business stays hidden for a new account");
 await page.getByRole("button", { name: "Buscar" }).click();
 await page.getByLabel("Buscar en tus datos").fill("thrive");
 await page.getByRole("link", { name: /thrive/ }).waitFor();

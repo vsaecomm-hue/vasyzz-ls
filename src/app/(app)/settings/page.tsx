@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bell, ChevronRight, HardDriveDownload, LayoutDashboard, LogOut, Shield, Target, User } from "lucide-react";
+import { Bell, Boxes, ChevronRight, HardDriveDownload, LayoutDashboard, LogOut, Shield, Target, User } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardHeader } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";
 import { signOut } from "@/features/auth/actions";
-import { ProfileForm, TargetsForm, WidgetsForm } from "@/features/settings/forms";
+import { ModulesForm, ProfileForm, TargetsForm, WidgetsForm } from "@/features/settings/forms";
 import { getUserContext } from "@/features/profile/queries";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
 export default async function SettingsPage() {
-  const { supabase, user, profile, tz } = await getUserContext();
+  const { supabase, user, profile, tz, showBusiness } = await getUserContext();
   const [{ data: targets }, { data: widgets }] = await Promise.all([
     supabase.from("user_targets").select("*").maybeSingle(),
     supabase.from("dashboard_widgets").select("widget_key, visible").order("position"),
@@ -41,6 +41,11 @@ export default async function SettingsPage() {
         <Card id="objetivos" className="scroll-mt-4">
           <CardHeader title="Objetivos" icon={<Target className="size-3.5" />} />
           <TargetsForm targets={(targets ?? {}) as Record<string, number | null>} />
+        </Card>
+
+        <Card id="modulos" className="scroll-mt-4">
+          <CardHeader title="Módulos" icon={<Boxes className="size-3.5" />} />
+          <ModulesForm business={showBusiness} />
         </Card>
 
         <Card>

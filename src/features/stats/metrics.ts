@@ -21,7 +21,7 @@ export type MetricSection = { key: string; title: string; href: string; rows: Me
 
 const n = (v: unknown): number | null => (v === null || v === undefined || v === "" ? null : Number(v));
 
-export function buildSections(s: PeriodStats, p: PeriodStats): MetricSection[] {
+export function buildSections(s: PeriodStats, p: PeriodStats, opts: { business?: boolean } = {}): MetricSection[] {
   const row = (key: string, label: string, now: unknown, prev: unknown, fmt: Fmt, note?: string): MetricRow => ({ key, label, now: n(now), prev: n(prev), fmt, note });
   const sections: Omit<MetricSection, "empty">[] = [
     {
@@ -103,7 +103,7 @@ export function buildSections(s: PeriodStats, p: PeriodStats): MetricSection[] {
     },
   ];
   // A section is "empty" when neither period has any data in it.
-  return sections.map((sec) => ({ ...sec, empty: sec.rows.every((r) => (r.now ?? 0) === 0 && (r.prev ?? 0) === 0) }));
+  return sections.filter((sec) => sec.key !== "business" || opts.business !== false).map((sec) => ({ ...sec, empty: sec.rows.every((r) => (r.now ?? 0) === 0 && (r.prev ?? 0) === 0) }));
 }
 
 export function formatMetric(v: number | null, fmt: Fmt, currency = "EUR"): string {
